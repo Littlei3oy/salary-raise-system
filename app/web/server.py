@@ -6,7 +6,7 @@ FastAPI application factory: routes + heartbeat (ให้ main.py รู้ว�
 import time as _time
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, Response
 
@@ -18,7 +18,7 @@ def create_app() -> FastAPI:
 
     # ยังไม่ได้เลือกที่เก็บข้อมูล (เปิดครั้งแรก) -> API ข้อมูลทั้งหมดรอก่อน ให้หน้าเว็บขึ้นหน้าตั้งค่าครั้งแรก
     # (main.py เปิด require_setup — เทสที่สร้าง app เองไม่ติดด่านนี้)
-    _SETUP_OPEN = ("/api/storage", "/api/version", "/api/heartbeat", "/api/update")
+    _SETUP_OPEN = ("/api/storage", "/api/version", "/api/heartbeat", "/api/update", "/api/shutdown")
 
     @app.middleware("http")
     async def _setup_gate(request, call_next):
@@ -84,7 +84,16 @@ def create_app() -> FastAPI:
     @app.get("/api/version")
     async def version():
         from app.version import APP_VERSION
-        return {"version": APP_VERSION}
+        return {"version": APP_VERSION, "app": "salary-raise-system"}
+
+    @app.post("/api/shutdown")
+    async def shutdown(request: Request):
+        """ให้ตัวที่เปิดใหม่สั่งปิดตัวเก่าที่ค้างอยู่ได้ (รับเฉพาะจากเครื่องนี้)"""
+        if request.client and request.client.host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+            raise HTTPException(403, "forbidden")
+        import os, threading, time
+        threading.Thread(target=lambda: (time.sleep(0.3), os._exit(0)), daemon=True).start()
+        return {"ok": True}
 
     # ---------- [v1.47.0] อัปเดตโปรแกรมจาก GitHub ----------
     @app.get("/api/update/check")

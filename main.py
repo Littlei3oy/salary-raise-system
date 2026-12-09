@@ -30,6 +30,7 @@ def main(argv=None) -> int:
     # [v1.47.0] เปิดใหม่หลังกดอัปเดต: รอให้โปรเซสเก่าปล่อยพอร์ตก่อน
     parser.add_argument("--restart-wait", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    _redirect_output_if_windowed()
 
     if args.restart_wait:
         import socket
@@ -50,6 +51,14 @@ def main(argv=None) -> int:
                 print("[dev] สร้าง app.js ใหม่จาก js/src/")
         except Exception as ex:  # ไม่ให้การ build หน้าเว็บทำโปรแกรมเปิดไม่ได้
             print(f"[dev] ข้ามการสร้าง app.js: {ex}")
+
+    # เปิดซ้ำ / ตัวเก่าค้าง: เปิดเบราว์เซอร์ไปหาตัวที่รันอยู่ หรือปิดตัวเก่า หรือใช้พอร์ตถัดไป
+    from app.core import instance
+    action, args.port = instance.resolve(args.host, args.port, APP_VERSION)
+    if action == "open":
+        if not args.no_browser:
+            webbrowser.open(f"http://{args.host}:{args.port}/")
+        return 0
 
     import uvicorn
     from app.core.db import init_db
@@ -103,5 +112,39 @@ def main(argv=None) -> int:
     return 0
 
 
+def _redirect_output_if_windowed():
+    """.exe แบบไม่มีหน้าต่างดำ (cmd): ไม่มี stdout/stderr -> เขียน log ลงไฟล์แทน (ใช้ดูตอนมีปัญหา)"""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    from app.core import paths
+    try:
+        paths.config_dir().mkdir(parents=True, exist_ok=True)
+        log = open(paths.config_dir() / "app.log", "a", encoding="utf-8", buffering=1)
+    except OSError:
+        log = open(os.devnull, "w")
+    sys.stdout = sys.stdout or log
+    sys.stderr = sys.stderr or log
+
+
+def _show_error(msg):
+    """แจ้ง error ด้วยกล่องข้อความของ Windows (.exe ไม่มีหน้าต่าง cmd ให้เห็น)"""
+    print(msg, file=sys.stderr)
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, msg, "ระบบคำนวณเลื่อนค่าตอบแทน", 0x10)
+        except Exception:
+            pass
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception as ex:
+        import traceback
+        _redirect_output_if_windowed()
+        traceback.print_exc()
+        _show_error(f"เปิดโปรแกรมไม่สำเร็จ: {ex}")
+        sys.exit(1)
