@@ -7,6 +7,7 @@ Endpoint ของการคำนวณ/บันทึก/ส่งออก
 import json
 import os
 import tempfile
+from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException
@@ -14,7 +15,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
-from app.core import excel_export, service, calc, allocation, db
+from app.version import APP_VERSION
+from app.core import excel_export, full_export, service, calc, allocation, db
 
 router = APIRouter()
 
@@ -287,6 +289,27 @@ async def export_excel(body: ExportRequest):
     # ลบไฟล์ชั่วคราวหลังส่งเสร็จ ไม่งั้นค้างสะสมใน temp ทุกครั้งที่กดส่งออก
     return FileResponse(
         tmp_path, filename=f"salary-raise-{body.fiscal_year}.xlsx",
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        background=BackgroundTask(lambda: os.path.exists(tmp_path) and os.remove(tmp_path)),
+    )
+
+
+@router.get("/export-full")
+async def export_full_excel():
+    """ไฟล์ส่งออกแบบครบถ้วน: ทุกปีที่บันทึกผลไว้ + เกณฑ์ + ตารางกลุ่มงาน + บัญชียอดสะสม"""
+    fd, tmp_path = tempfile.mkstemp(suffix=".xlsx")
+    os.close(fd)
+    try:
+        years = full_export.export_full(tmp_path, app_version=APP_VERSION)
+    except Exception:
+        os.remove(tmp_path)
+        raise
+    if not years:
+        os.remove(tmp_path)
+        raise HTTPException(400, "ยังไม่มีผลที่บันทึกไว้ — กดบันทึกผลอย่างน้อย 1 ปีก่อน")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M")
+    return FileResponse(
+        tmp_path, filename=f"salary-raise-full-{stamp}.xlsx",
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         background=BackgroundTask(lambda: os.path.exists(tmp_path) and os.remove(tmp_path)),
     )

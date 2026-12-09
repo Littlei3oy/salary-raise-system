@@ -69,6 +69,22 @@
     document.getElementById("storageBackupBtn").addEventListener("click", () => {
       window.location.href = "/api/storage/backup";   // ดาวน์โหลดไฟล์ .db (เบราว์เซอร์เก็บใน Downloads)
     });
+    document.getElementById("fullExportBtn").addEventListener("click", async () => {
+      const res = await fetch("/api/export-full");
+      if (!res.ok) {
+        let msg = "ส่งออกไม่สำเร็จ";
+        try { msg = (await res.json()).detail || msg; } catch (e) { /* ไม่ใช่ JSON */ }
+        return toast(msg, true);
+      }
+      const name = (res.headers.get("content-disposition") || "").match(/filename="?([^";]+)"?/);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name ? name[1] : "salary-raise-full.xlsx";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("ส่งออกข้อมูลครบถ้วนแล้ว (ดูในโฟลเดอร์ Downloads)");
+    });
     document.getElementById("storageMoveBtn").addEventListener("click", async () => {
       const st = await refreshStorageCard();
       let r;

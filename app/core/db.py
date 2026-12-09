@@ -1102,3 +1102,32 @@ def find_stale_saved_results(fiscal_year=None):
                 "saved_carry_in": r["carry_in"], "current_carry_in": cur_carry,
             })
     return [{"fiscal_year": fy, "count": len(p), "people": p} for fy, p in sorted(by_year.items())]
+
+
+def list_saved_results_all_years():
+    """ผลที่บันทึกไว้ทุกปี + ข้อมูลคน (ใช้กับไฟล์ส่งออกแบบครบถ้วน)"""
+    conn = get_conn()
+    rows = conn.execute(
+        """SELECT sa.*, e.position_no, e.full_name, e.position_title, e.start_date, e.end_date,
+                  e.job_group, d.dept_name
+           FROM salary_adjustment sa
+           JOIN employee e ON e.emp_id = sa.emp_id
+           LEFT JOIN department d ON d.dept_id = e.dept_id
+           ORDER BY sa.fiscal_year, COALESCE(d.sort_order, 1e9), d.dept_name, e.position_no, e.full_name"""
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def list_carry_openings():
+    conn = get_conn()
+    rows = conn.execute("SELECT emp_id, fiscal_year, amount FROM carry_opening ORDER BY emp_id, fiscal_year").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def last_saved_at_by_year():
+    conn = get_conn()
+    rows = conn.execute("SELECT fiscal_year, MAX(saved_at) AS saved_at FROM calculation_audit_log GROUP BY fiscal_year").fetchall()
+    conn.close()
+    return {r["fiscal_year"]: r["saved_at"] for r in rows}

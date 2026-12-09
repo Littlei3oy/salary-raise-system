@@ -21,6 +21,8 @@
 | TD-009 | คะแนนนำเข้าเป็นคะแนนสรุปค่าเดียว แต่หน้าคะแนนแสดง 1.1/1.2/รอบ 1–2 ซ้ำค่าเดียวกัน ดูเหมือนข้อมูลจริง | UX | 2 | S | 06_evaluations.js | Open |
 | TD-018 | dependency ไม่ได้ล็อกเวอร์ชัน (`>=`) — .exe แต่ละรอบอาจได้ FastAPI/Starlette คนละรุ่น (เจอแล้ว: TestClient เปลี่ยนไปใช้ httpx2) | Build | 3 | S | requirements.txt | Open — ควรทำ lock file |
 | TD-026 | server ยังไม่ตรวจยอดรวมเทียบวงเงิน / % ตามวิธีที่เลือก (หน้าเว็บกันเกินวงเงินไว้แล้ว) | Data integrity | 2 | M | service.validate_results | Open |
+| TD-027 | ผลรายคนยังไม่เก็บ: ส่วนแบ่งที่ได้รับเพิ่ม, ปรับเงินเอง (manual), % สุดท้าย, เงินก่อนปัด — ไฟล์ส่งออกครบถ้วนเว้นว่าง/คิดใหม่ | Data integrity | 2 | S | salary_adjustment, full_export | Open |
+| TD-028 | ยังนำเข้าไฟล์ส่งออกครบถ้วนกลับไม่ได้ (ตั้งต้นปีหน้า / กู้คืนทั้งหมด) | Feature gap | 2 | M | importer, full_export | Open |
 | TD-011 | `app.js` (ไฟล์ที่สร้างอัตโนมัติ) อยู่ใน repo ต้องคอยให้ตรงกับ src | Process | 1 | S | tools/build_js.py | ยอมรับไว้ (exe ต้องใช้) — CI ตรวจให้แล้ว |
 
 ### ช่องว่างจากมาตรฐาน local-webapp v2.3.0 (ทยอยทำ — ทำแล้ว: CMD หน้าสถานะ, single-instance + lock, watchdog/should_exit, exit code 0)
