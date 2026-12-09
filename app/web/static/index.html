@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบคำนวณเลื่อนค่าตอบแทนพนักงานราชการ</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-title-row">
+    <h1>ระบบคำนวณเลื่อนค่าตอบแทนพนักงานราชการ</h1>
+    <span id="versionBadge" class="version-badge">v1.49.1</span>
+    <button type="button" id="updateBtn" class="btn btn-sm update-btn hidden" title="อัปเดตโปรแกรมจาก GitHub">ตรวจอัปเดต</button>
+  </div>
+  <p class="topbar-sub">ปิดแท็บนี้เพื่อปิดโปรแกรม — ข้อมูลถูกบันทึกไว้ในเครื่องนี้เท่านั้น</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="tab-import">นำเข้าข้อมูล</button>
+  <button class="tab-btn" data-tab="tab-dept">หน่วยงาน/กลุ่มงาน</button>
+  <button class="tab-btn" data-tab="tab-emp">พนักงาน &amp; คะแนนประเมิน</button>
+  <button class="tab-btn" data-tab="tab-calc">คำนวณเลื่อนค่าตอบแทน</button>
+  <button class="tab-btn" data-tab="tab-principles">หลักการคำนวณ</button>
+  <button class="tab-btn" data-tab="tab-settings">ตั้งค่า</button>
+</nav>
+
+<ol class="workflow-steps" id="workflowSteps" aria-label="ขั้นตอนการทำงาน">
+  <li><button type="button" class="wf-step" data-step="import" data-tab="tab-import"><span class="wf-num">1</span><span class="wf-label">นำเข้ารายชื่อ</span></button></li>
+  <li><button type="button" class="wf-step" data-step="check" data-tab="tab-emp"><span class="wf-num">2</span><span class="wf-label">ตรวจข้อมูล</span></button></li>
+  <li><button type="button" class="wf-step" data-step="calc" data-tab="tab-calc"><span class="wf-num">3</span><span class="wf-label">คำนวณ</span></button></li>
+  <li><button type="button" class="wf-step" data-step="export" data-tab="tab-calc"><span class="wf-num">4</span><span class="wf-label">บันทึก + ส่งออก</span></button></li>
+</ol>
+
+<div class="active-fiscal-context">
+  <div class="active-fiscal-left">
+    <div><strong>ปีงบประมาณที่กำลังทำ</strong> <span id="activeFiscalYearBadge" class="active-fiscal-badge">ยังไม่ได้เลือกปีงบประมาณ</span></div>
+    <label class="active-fiscal-select-wrap">
+      <span>เปลี่ยนปี</span>
+      <select id="activeFiscalYearSelect">
+        <option value="">— เลือกปีงบประมาณ —</option>
+      </select>
+    </label>
+  </div>
+  <button type="button" class="btn confirm hidden" id="importConfirmBtn">ยืนยันนำเข้า</button>
+  <button type="button" class="btn accent workflow-next-btn hidden" id="globalWorkflowNextBtn"></button>
+</div>
+
+<!-- [v1.45.5] ถามเมื่อยอดสะสมในไฟล์ไม่ตรงกับในระบบ (โผล่เฉพาะตอนไม่ตรงจริง) -->
+<div id="setupModal" class="modal setup-modal hidden" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="modal-box setup-card">
+    <h2 id="setupTitle">เริ่มใช้งาน — เลือกที่เก็บข้อมูล</h2>
+    <p class="hint">ข้อมูลทั้งหมด (รายชื่อ คะแนน ผลที่บันทึก) จะอยู่ในโฟลเดอร์นี้เป็นไฟล์เดียว
+      · อยู่ในเครื่องนี้เท่านั้น ไม่ส่งขึ้นอินเทอร์เน็ต · อัปเดตโปรแกรมแล้วข้อมูลไม่หาย</p>
+    <label class="carry-choice hidden" id="setupLegacyChoice"><input type="radio" name="setupMode" value="legacy">
+      <span><strong>ใช้ข้อมูลเดิมที่พบในเครื่อง</strong><br><code id="setupLegacyPath"></code></span></label>
+    <label class="carry-choice"><input type="radio" name="setupMode" value="folder" checked>
+      <span><strong>เก็บที่โฟลเดอร์นี้</strong> — ถ้าในโฟลเดอร์มีข้อมูลของโปรแกรมอยู่แล้ว จะใช้ข้อมูลนั้นต่อ
+        <span class="setup-path-row"><input type="text" id="setupFolder" spellcheck="false">
+        <button type="button" class="btn btn-sm" id="setupPickBtn">เลือกโฟลเดอร์…</button></span></span></label>
+    <label class="carry-choice"><input type="radio" name="setupMode" value="restore">
+      <span><strong>ย้ายมาจากเครื่องอื่น</strong> — เลือกไฟล์สำรอง (.db) ที่กด "สำรองข้อมูล" จากเครื่องเก่า
+        ระบบจะกู้คืนลงโฟลเดอร์ด้านบน
+        <span class="setup-path-row"><input type="file" id="setupRestoreFile" accept=".db"></span></span></label>
+    <p class="hint">ย้ายเครื่องภายหลัง: ก๊อปทั้งโฟลเดอร์ไปเครื่องใหม่ แล้วเลือกโฟลเดอร์นั้นตอนเปิดครั้งแรก
+      หรือใช้ปุ่ม "สำรองข้อมูล" ในแท็บตั้งค่า</p>
+    <p class="setup-error hidden" id="setupError"></p>
+    <div class="carry-mismatch-actions"><button type="button" class="btn confirm" id="setupStartBtn">เริ่มใช้งาน</button></div>
+  </div>
+</div>
+<div id="updateOverlay" class="modal hidden" role="alertdialog" aria-modal="true" aria-live="polite">
+  <div class="modal-box"><h3>กำลังอัปเดตโปรแกรม</h3><p class="hint" id="updateOverlayText">กำลังดาวน์โหลด…</p></div>
+</div>
+<div id="carryMismatchModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="carryMismatchTitle">
+  <div class="modal-box carry-mismatch-card">
+    <h3 id="carryMismatchTitle">ตัวเลขในไฟล์ไม่ตรงกับในระบบ</h3>
+    <section id="salaryMismatchSection" class="mismatch-section hidden">
+      <h4>เงินเดือน (ค่าตอบแทน)</h4>
+      <p class="hint" id="salaryMismatchLead"></p>
+      <div class="carry-mismatch-list"><table><thead><tr><th>ชื่อ-สกุล</th><th>ในไฟล์</th><th>หลังเลื่อนปีก่อน</th></tr></thead>
+        <tbody id="salaryMismatchBody"></tbody></table></div>
+      <label class="carry-choice"><input type="radio" name="salaryChoice" value="system" checked>
+        <span><strong>ใช้เงินเดือนหลังเลื่อนของปีก่อน</strong> (แนะนำ) — ตามผลที่บันทึกไว้ในระบบ</span></label>
+      <label class="carry-choice"><input type="radio" name="salaryChoice" value="file">
+        <span><strong>ใช้ค่าจากไฟล์</strong> — เลือกถ้าเงินเดือนถูกปรับระหว่างปี (ใช้เป็นเงินเดือนก่อนเลื่อนของปีนี้)</span></label>
+    </section>
+    <section id="carryMismatchSection" class="mismatch-section hidden">
+      <h4>ยอดสะสม</h4>
+      <p class="hint" id="carryMismatchLead"></p>
+      <div class="carry-mismatch-list"><table><thead><tr><th>ชื่อ-สกุล</th><th>ในไฟล์</th><th>ในระบบ</th></tr></thead>
+        <tbody id="carryMismatchBody"></tbody></table></div>
+      <label class="carry-choice"><input type="radio" name="carryChoice" value="system" checked>
+        <span><strong>ใช้ยอดในระบบ</strong> (แนะนำ) — ระบบคิดจากผลที่บันทึกไว้ทุกปี</span></label>
+      <label class="carry-choice"><input type="radio" name="carryChoice" value="file">
+        <span><strong>ใช้ค่าจากไฟล์</strong> — เลือกถ้าแก้ตัวเลขในไฟล์โดยตั้งใจ</span></label>
+    </section>
+    <div class="carry-mismatch-actions">
+      <button type="button" class="btn" id="carryMismatchCancel">ยกเลิก</button>
+      <button type="button" class="btn confirm" id="carryMismatchOk">นำเข้าต่อ</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <datalist id="fiscalYearOptions"></datalist>
+
+  <!-- ================= นำเข้าข้อมูล ================= -->
+  <section id="tab-import" class="tab-panel active">
+    <div class="workflow-sticky-head" id="importWorkflowStickyHead">
+      <div class="workflow-step-info">
+        <div class="workflow-step-title">ขั้นตอนที่ 1 · นำเข้าข้อมูล</div>
+        <div class="workflow-step-sub">นำเข้าไฟล์ Excel ก่อน (หรือข้ามได้ถ้ามีข้อมูลอยู่แล้ว) แล้วไปตรวจสอบพนักงาน &amp; คะแนนต่อ</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>นำเข้าข้อมูลจาก Excel</h2>
+      <p class="hint">เริ่มต้นใช้งานเร็วที่สุดคือนำเข้าไฟล์ที่มีอยู่แล้วตรงนี้ — ไม่ต้องพิมพ์ข้อมูลพนักงานทีละคนเอง
+        ลากไฟล์มาวางหรือคลิกเลือกไฟล์ ระบบจะอ่านและจับคู่คอลัมน์ให้ดูทันที ปรับ dropdown เองได้ถ้าจับคู่ผิดหรือหาไม่เจอ
+        (เช่น หัวตารางเปลี่ยนชื่อไป) แล้วค่อยกด "ยืนยันนำเข้า" — ระบบจะสร้างหน่วยงาน/พนักงานให้อัตโนมัติ</p>
+      <!-- แม่แบบ / ยอดสะสมไม่ตรง (ไฟล์ตั้งต้นปีถัดไปอยู่ในไฟล์ส่งออกผลแล้ว ชีต "ตั้งต้นปี ...") -->
+      <div class="import-tools">
+        <a class="btn small" href="/api/import/template" download>ดาวน์โหลดแม่แบบไฟล์นำเข้า</a>
+      </div>
+      <div id="dropZone" class="drop-zone">
+        <input type="file" id="importFileInput" accept=".xlsx" class="hidden">
+        <div id="dropZoneContent">
+          <div class="drop-zone-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div>
+          <div class="drop-zone-text"><strong>ลากไฟล์ Excel มาวางที่นี่</strong> หรือคลิกเพื่อเลือกไฟล์</div>
+          <div class="drop-zone-sub">รองรับเฉพาะ .xlsx</div>
+        </div>
+      </div>
+
+      <div id="importReplaceHint" class="import-replace-hint hidden"></div>
+        <div id="importMappingSection" class="hidden">
+        <div class="form-row hidden" id="importSheetRow" style="margin-top:14px;">
+          <label>ชีทที่จะอ่าน
+            <select id="importSheetSelect"></select>
+          </label>
+        </div>
+        <div class="form-row" style="margin-top:14px;">
+          <label>ปีในไฟล์ / ปีงบประมาณ (ระบุเมื่อจะนำเข้าคะแนน)
+            <input type="number" id="importFiscalYear" list="fiscalYearOptions" min="1900" max="3000" step="1" placeholder="ระบบจะอ่านจากชื่อชีทให้ถ้าพบ">
+            <small class="hint" id="importFiscalYearHint">ถ้าชื่อชีทมีปี ระบบจะเติมให้อัตโนมัติ พร้อมระบุว่าเป็น พ.ศ. หรือ ค.ศ. ให้ตรวจสอบก่อนนำเข้า</small>
+          </label>
+          <label>รูปแบบปี
+            <select id="importFiscalYearEra">
+              <option value="">— ยังไม่ระบุ —</option>
+              <option value="BE">พ.ศ.</option>
+              <option value="AD">ค.ศ.</option>
+            </select>
+            <small class="hint">ต้องระบุให้ชัดเจนว่าเลขปีในช่องด้านซ้ายเป็น พ.ศ. หรือ ค.ศ. ระบบจะแปลงเป็น พ.ศ. สำหรับใช้เป็นปีงบประมาณภายใน</small>
+          </label>
+        </div>
+
+        <table class="data-table" id="importMappingTable" style="margin-top:10px;">
+          <thead><tr><th>ฟิลด์ในระบบ</th><th>คอลัมน์ในไฟล์ที่จะใช้</th></tr></thead>
+          <tbody id="importMappingBody"></tbody>
+        </table>
+
+        <div class="import-preview-toolbar">
+          <p class="hint" style="margin:10px 0 0;">ตัวอย่าง 5 รายการแรกที่ระบบอ่านเป็นข้อมูลพนักงานได้ (แถวว่างใน Excel จะไม่ถูกนับ):</p>
+          <p class="hint" id="importPreviewCountHint" style="margin:4px 0 0;"></p>
+          <button type="button" class="btn secondary" id="viewFullImportDataBtn">ดูข้อมูลทั้งหมด <span id="fullImportRowCountLabel"></span></button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="importPreviewTable">
+            <thead><tr id="importPreviewHeadRow"></tr></thead>
+            <tbody id="importPreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="importFullDataModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="importFullDataTitle">
+        <div class="modal-card import-full-data-modal">
+          <div class="modal-header">
+            <div>
+              <h3 id="importFullDataTitle">ข้อมูลทั้งหมดจากไฟล์</h3>
+              <div class="hint" id="importFullDataSubtitle"></div>
+            </div>
+            <button type="button" class="modal-close" id="closeImportFullDataBtn" aria-label="ปิด">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="table-scroll-large">
+              <table class="data-table" id="importFullDataTable">
+                <thead><tr id="importFullDataHeadRow"></tr></thead>
+                <tbody id="importFullDataBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="importResult"></div>
+    </div>
+    <p class="hint" style="margin-top:14px;">มีข้อมูลในระบบอยู่แล้ว? ข้ามไปแท็บ "พนักงาน &amp; คะแนนประเมิน" ได้เลย — ต้องการเพิ่ม/แก้รายชื่อ ให้แก้ในไฟล์ Excel แล้วนำเข้าใหม่</p>
+  </section>
+
+  <!-- ================= หน่วยงาน ================= -->
+  <section id="tab-dept" class="tab-panel">
+    <div class="card">
+      <h2>หน่วยงาน / สังกัด</h2>
+      <p class="hint">ลำดับที่จัดไว้ที่นี่ (ปุ่ม ▲/▼) มีผลกับลำดับตอนส่งออก Excel/พิมพ์ด้วย — ไม่ได้เรียง
+        ตามตัวอักษรอัตโนมัติอีกต่อไป เผื่ออยากให้ตรงกับโครงสร้างองค์กรจริง (เช่น สำนักงานเลขานุการกรม
+        ก่อนศูนย์ฯ แม้ชื่อจะไม่ได้เรียงตามตัวอักษรก็ตาม) หน่วยงานที่เพิ่มใหม่จะต่อท้ายลำดับเสมอ</p>
+      <div class="form-row">
+        <input type="text" id="deptNameInput" placeholder="ชื่อหน่วยงาน/สังกัด">
+        <button class="btn primary" id="addDeptBtn">เพิ่มหน่วยงาน</button>
+      </div>
+      <table class="data-table">
+        <thead><tr><th style="width:60px;">ลำดับ</th><th>รหัส</th><th>ชื่อหน่วยงาน</th><th style="width:110px;"></th></tr></thead>
+        <tbody id="deptTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h2>กลุ่มงานตามตำแหน่ง</h2>
+      <p class="hint">ผูก "ชื่อตำแหน่ง" กับ "กลุ่มงาน" ไว้ล่วงหน้า — ใช้เติม "กลุ่มงาน" ให้พนักงานอัตโนมัติตอนนำเข้า Excel
+        เฉพาะกรณีที่ไฟล์นั้นไม่มีคอลัมน์ "กลุ่มงาน" เลย หรือช่องนั้นว่างเฉพาะบางแถว (ถ้าไฟล์ระบุ "กลุ่มงาน" มาตรงๆ อยู่แล้ว ระบบใช้ค่าจากไฟล์ก่อนเสมอ ไม่ใช้ตารางนี้ทับ)
+        แก้ตารางนี้แล้วต้องนำเข้า Excel ใหม่อีกครั้งถึงจะมีผลกับพนักงานที่มีอยู่แล้ว (ตารางนี้ไม่แก้ข้อมูลพนักงานที่นำเข้าไปแล้วย้อนหลังให้)</p>
+      <div class="form-row">
+        <input type="text" id="posJobGroupTitleInput" placeholder="ชื่อตำแหน่ง เช่น นักวิชาการเงินและบัญชี" style="min-width:260px;">
+        <label>กลุ่มงาน
+          <select id="posJobGroupSelect"></select>
+        </label>
+        <button class="btn primary" id="addPosJobGroupBtn">เพิ่ม/แก้ไข</button>
+      </div>
+      <table class="data-table">
+        <thead><tr><th class="left">ชื่อตำแหน่ง</th><th>กลุ่มงาน</th><th style="width:80px;"></th></tr></thead>
+        <tbody id="posJobGroupTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= พนักงาน ================= -->
+  <section id="tab-emp" class="tab-panel">
+    <div class="workflow-sticky-head" id="empWorkflowStickyHead">
+      <div class="workflow-step-info">
+        <div class="workflow-step-title">ขั้นตอนที่ 2 · พนักงาน &amp; คะแนนประเมิน</div>
+        <div class="workflow-step-sub" id="workflowStepSub">ตรวจสอบข้อมูลและคะแนนของปี — แล้วไปคำนวณต่อได้เลย</div>
+      </div>
+    </div>
+    <button type="button" id="importNoticeBadge" class="import-notice-badge hidden">
+      <span class="import-notice-dot"></span>
+      <span id="importNoticeBadgeText">มีรายการจากการนำเข้าล่าสุดควรตรวจสอบ</span>
+      <span class="import-notice-link">ดูรายละเอียด ▾</span>
+    </button>
+    <div id="importNoticeDetail" class="import-notice-detail hidden"></div>
+
+    <div class="card">
+      <h2>ข้อมูลพนักงาน</h2>
+      <p class="hint">แก้ไขข้อมูล (ชื่อ ตำแหน่ง เงินเดือน ฯลฯ) ไม่ได้จากในระบบ — ถ้าต้องแก้ไข ให้กลับไปแก้ที่ไฟล์ Excel ต้นทางแล้วนำเข้าใหม่ (แท็บ "นำเข้าข้อมูล") เพื่อให้ข้อมูลในระบบตรงกับไฟล์ต้นทางเสมอ</p>
+      <p class="hint">เงินเดือนตั้งต้นใช้เฉพาะปีแรกที่ยังไม่มีประวัติเลื่อนค่าตอบแทนในระบบ ปีถัดไปจะดึงจากผลการเลื่อนปีก่อนหน้าอัตโนมัติ</p>
+      <table class="data-table" id="empTable">
+        <thead>
+          <tr>
+            <th data-sort-key="position_no">ตำแหน่งเลขที่</th>
+            <th data-sort-key="full_name">ชื่อ-สกุล</th>
+            <th data-sort-key="position_title">ตำแหน่ง</th>
+            <th data-sort-key="job_group">กลุ่มงาน</th>
+            <th data-sort-key="dept_name">สังกัด</th>
+            <th data-sort-key="start_date">วันบรรจุ</th>
+            <th data-sort-key="end_date">วันสิ้นสุด</th>
+            <th data-sort-key="current_salary">เงินเดือนล่าสุด</th>
+            <th>ลบ</th>
+          </tr>
+        </thead>
+        <tbody id="empTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- ================= คะแนนประเมิน (รวมมาจากแท็บเดิม) ================= -->
+    <div class="card" style="margin-top:18px;">
+      <h2>คะแนนประเมิน</h2>
+      <p class="hint">ดูอย่างเดียว แก้ไขจากในระบบไม่ได้ — คะแนนมาจากไฟล์ที่นำเข้า ถ้าต้องแก้ ให้กลับไปแก้ที่ไฟล์ Excel ต้นทางแล้วนำเข้าใหม่ (แท็บ "นำเข้าข้อมูล") ระบบใช้ปีงบประมาณเดียวกับบริบทปัจจุบัน จึงไม่ต้องกด “โหลดรายชื่อ” ซ้ำ — เมื่อเลือก/นำเข้าปีแล้ว รายชื่อของปีนั้นจะถูกโหลดให้อัตโนมัติ</p>
+      <table class="data-table" id="evalTable">
+        <thead>
+          <tr>
+            <th>ชื่อ-สกุล</th>
+            <th colspan="3">รอบที่ 1</th>
+            <th colspan="3">รอบที่ 2</th>
+            <th>สรุปรวม</th>
+          </tr>
+          <tr class="sub-head">
+            <th></th>
+            <th>1.1</th><th>1.2</th><th>รวม</th>
+            <th>1.1</th><th>1.2</th><th>รวม</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="evalTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= คำนวณเลื่อนค่าตอบแทน ================= -->
+  <section id="tab-calc" class="tab-panel">
+    <div class="workflow-sticky-head" id="calcWorkflowStickyHead">
+      <div class="workflow-step-info">
+        <div class="workflow-step-title">ขั้นตอนที่ 3 · คำนวณเลื่อนค่าตอบแทน</div>
+        <div class="workflow-step-sub">ขั้นตอนสุดท้าย — เลือกวิธี คำนวณ แล้วส่งออก Excel ได้เลย</div>
+      </div>
+      <div class="calc-header-actions">
+        <label id="activeScenarioSelectWrap" class="active-scenario-select-wrap hidden">
+          <span class="active-scenario-select-eye" title="กำลังดูแบบนี้อยู่"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> กำลังดู</span>
+          <select id="activeScenarioSelect" title="เลือกแบบคำนวณที่จะบันทึก/ส่งออก"></select>
+        </label>
+        <!-- v1.37.100: ย้ายปุ่ม "ส่งออก Excel" มาอยู่ตรงนี้แทน — เดิมอยู่ในแถวเดียวกับ select เลือกแบบ
+             คำนวณที่ความกว้างไม่คงที่ (ชื่อแบบยาวสั้นไม่เท่ากัน) ถึงจะกันด้วย max-width/flex-wrap ไว้แล้ว
+             (v1.37.94) ก็ยังเสี่ยงโดนเบียดถ้าเนื้อหาข้างเคียงเปลี่ยนอีกในอนาคต จุดนี้เป็นแถบคงที่ ไม่มี
+             อะไรที่ความกว้างไม่แน่นอนอยู่ด้วยเลย ปลอดภัยกว่า
+             v1.38.11: ย้าย select "กำลังดู" มาอยู่ข้าง ๆ ปุ่มนี้ด้วย ห่อในกล่องเดียวกัน (.calc-header-actions)
+             — ผู้ใช้ชี้ว่าสองอย่างนี้ใช้ร่วมกันเสมอ (เลือกแบบก่อน แล้วค่อยส่งออกแบบนั้น) เดิมแยกกันอยู่
+             คนละที่ทำให้ต้องเลื่อนสายตาไปมา ห่อด้วยกันแล้วชิดกันจริง ๆ แทนที่จะห่างกันคนละฝั่งของแถบ -->
+        <button type="button" class="btn confirm hidden" id="calcExportBtn">บันทึกผล + ส่งออก Excel</button>
+      </div>
+    </div>
+    <div class="calc-layout" id="calcLayout">
+    <aside class="calc-sidebar" id="calcSidebar">
+    <div class="card calc-sidebar-card">
+      <div class="calc-sidebar-head">
+        <h2>คำนวณเลื่อนค่าตอบแทน</h2>
+        <!-- [v1.45.0] ปักหมุด = แสดงค้างไว้ / ไม่ปัก = ซ่อน แล้วเอาเมาส์ชี้แถบซ้ายเพื่อเปิดดูชั่วคราว -->
+        <button type="button" class="icon-btn calc-pin-btn" id="calcSidebarPinBtn" aria-pressed="true"
+          title="เลิกปักหมุด (ซ่อนไว้ เอาเมาส์ชี้แถบซ้ายเพื่อเปิด)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
+      </div>
+
+      <div class="sticky-toolbar" id="calcStickyToolbar">
+        <div class="form-row" style="margin-bottom:8px;">
+          <label>ปีงบประมาณที่กำลังทำ
+            <input type="text" id="calcFiscalYear" readonly placeholder="ยังไม่ได้เลือกปี">
+          </label>
+          <select id="calcMethod" class="visually-hidden" aria-hidden="true" tabindex="-1">
+            <option value="rank" selected>ไล่ตามอันดับ (ทั่วไป)</option>
+            <option value="proportional">ตามสัดส่วนคะแนน</option>
+            <option value="tier">แบ่งตามช่วงคะแนน — % เท่ากันในกลุ่ม (ดีเด่น/ดีมาก/ดี)</option>
+            <option value="balanced">สมดุล — % ตามช่องว่างคะแนนจริง มีขั้นต่ำกันคนต่ำสุดได้ 0% (แนะนำ)</option>
+            <option value="custom">กำหนดเอง — พิมพ์ % สูงสุดเอง แล้วให้ระบบไล่คำนวณคนที่เหลือให้</option>
+          </select>
+          <button class="btn primary" id="calcRunBtn">คำนวณ</button>
+        </div>
+
+        <details id="calcAdvanced" class="calc-advanced">
+        <summary><span class="calc-advanced-title">ตัวเลือกขั้นสูง</span>
+          <span class="calc-advanced-current" id="calcAdvancedCurrent"></span></summary>
+        <p class="hint" style="margin:6px 0 10px;">ส่วนใหญ่ไม่ต้องเปลี่ยน — ทุกวิธีให้คนคะแนนสูงกว่าได้ % ไม่น้อยกว่าคนคะแนนต่ำกว่าเสมอ</p>
+        <!-- [v1.45.1] ระบบจำวิธี/ตัวเลือกที่ใช้ล่าสุดไว้ในเครื่องนี้ -->
+        <div class="calc-prefs-note" id="calcPrefsNote">
+          <span>จำตัวเลือกที่ใช้ล่าสุดไว้ให้แล้ว เปิดครั้งหน้าใช้ค่าเดิม</span>
+          <button type="button" class="btn small" id="calcPrefsResetBtn">คืนค่าเริ่มต้น</button>
+        </div>
+        <div class="form-row" style="margin-bottom:8px;">
+          <label>ความละเอียด % ที่เสนอ
+            <select id="calcDecimalPlaces">
+              <option value="2" selected>2 ตำแหน่ง (ทั่วไป)</option>
+              <option value="3">3 ตำแหน่ง (ปิดวงเงินได้พอดีกว่า)</option>
+            </select>
+          </label>
+        </div>
+        <div class="method-card-group-label">วิธีแบ่ง %
+          <span class="info-icon" tabindex="0" data-info="แต่ละวิธีแบ่งวงเงินให้แต่ละคนต่างกัน ลองหลายวิธีแล้วเทียบกันได้ (กด “คำนวณ” ซ้ำด้วยวิธีอื่นจะสร้างเป็นแบบใหม่ให้เทียบ ไม่ทับแบบเดิม)">ⓘ</span>
+        </div>
+        <div class="method-card-group" id="calcMethodCards" role="radiogroup" aria-label="วิธีแบ่ง %">
+          <div class="method-card method-card--rank" data-value="rank" role="radio" tabindex="0" aria-checked="false">
+            <div class="method-card-name">ไล่ตามอันดับ</div>
+            <div class="method-card-desc">เรียงจากคะแนนสูง→ต่ำ ห่างกันเป็นขั้นเท่า ๆ กัน</div>
+          </div>
+          <div class="method-card method-card--proportional" data-value="proportional" role="radio" tabindex="0" aria-checked="false">
+            <div class="method-card-name">ตามสัดส่วนคะแนน</div>
+            <div class="method-card-desc">% แปรผันตรงกับคะแนนที่ได้จริง</div>
+          </div>
+          <div class="method-card method-card--tier" data-value="tier" role="radio" tabindex="0" aria-checked="false">
+            <div class="method-card-name">แบ่งตามช่วงคะแนน</div>
+            <div class="method-card-desc">กลุ่มดีเด่น/ดีมาก/ดี ได้ % เท่ากันในกลุ่มเดียวกัน</div>
+          </div>
+          <div class="method-card method-card--balanced" data-value="balanced" role="radio" tabindex="0" aria-checked="false">
+            <div class="method-card-name">สมดุล <span class="method-card-badge">แนะนำ</span></div>
+            <div class="method-card-desc">% ตามช่องว่างคะแนนจริง มีขั้นต่ำกันคนต่ำสุดได้ 0%</div>
+          </div>
+          <div class="method-card method-card--custom" data-value="custom" role="radio" tabindex="0" aria-checked="false">
+            <div class="method-card-name"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> กำหนดเอง</div>
+            <div class="method-card-desc">พิมพ์ % สูงสุดเอง ระบบคำนวณคนที่เหลือให้</div>
+          </div>
+        </div>
+
+        <details id="customMethodSettings" class="custom-method-settings hidden" open>
+          <summary class="custom-method-settings-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> ตั้งค่าเพิ่มเติมสำหรับวิธีที่เลือก</summary>
+          <div class="form-row field-box-row" style="margin-bottom:0;">
+            <label id="customTopPctWrap" class="field-box"><span class="field-box-label">% สูงสุดที่กำหนดเอง</span>
+              <input type="number" id="customTopPct" min="0" max="6" step="0.05" placeholder="เว้นว่าง = ให้ระบบหาให้">
+            </label>
+            <label id="customShapeWrap" class="field-box"><span class="field-box-label">รูปแบบการไล่ลด</span>
+              <select id="customShape">
+                <option value="rank">ไล่ตามอันดับ — ห่างกันเป็นขั้นเท่า ๆ กัน</option>
+                <option value="proportional">ตามสัดส่วนคะแนน — % แปรผันตรงกับคะแนนที่ได้</option>
+                <option value="tier">แบ่งตามช่วงคะแนน — กลุ่มเดียวกันได้ % เท่ากัน</option>
+                <option value="balanced" selected>สมดุล (แนะนำ) — มีขั้นต่ำกันคนคะแนนต่ำสุด</option>
+              </select>
+            </label>
+            <label id="customRankStepWrap" class="hidden field-box"><span class="field-box-label">ขั้นลดหลั่นต่ออันดับ (%)
+              <span class="info-icon" tabindex="0" data-info="ระยะห่างของ % ระหว่างแต่ละอันดับ ใช้กับวิธี “ไล่ตามอันดับ” เท่านั้น — ยิ่งมากยิ่งถ่างช่วงระหว่างคนคะแนนสูงกับต่ำ ค่าตั้งต้นดึงมาจากหน้าตั้งค่า แก้ตรงนี้จะมีผลเฉพาะการคำนวณครั้งนี้ ไม่เขียนทับค่าที่บันทึกไว้">ⓘ</span></span>
+              <input type="number" id="customRankStep" min="0" max="3" step="0.05" placeholder="ดึงจากหน้าตั้งค่า">
+            </label>
+            <label id="customFloorRatioWrap" class="hidden field-box"><span class="field-box-label">ส่วนต่าง: คนต่ำสุดได้อย่างน้อย (% ของคนสูงสุด) — floor ratio
+              <span class="info-icon" tabindex="0" data-info="กำหนดว่าคนที่คะแนนต่ำสุดในกลุ่มควรได้ไม่น้อยกว่ากี่ % ของคนที่คะแนนสูงสุด — เป็นตัวเลขเชิงนโยบายที่อธิบายให้คนอื่นเข้าใจได้ทันทีโดยไม่ต้องรู้จักสูตร เว้นว่างไว้ = ให้ระบบเลือกค่าที่ใช้วงเงินได้เต็มที่สุดให้เอง (ชื่อตัวแปรในโค้ด: floor_ratio)">ⓘ</span></span>
+              <input type="number" id="customFloorRatio" min="5" max="95" step="5" placeholder="เว้นว่าง = อัตโนมัติ">
+              <span class="field-live-example" id="customFloorRatioExample"></span>
+            </label>
+            <label id="customTopupModeWrap" class="field-box"><span class="field-box-label">แบ่งวงเงินคงเหลือ (ถ้ามี)
+              <span class="info-icon" tabindex="0" data-info="% สูงสุดที่กำหนดเองเป็นแค่เพดานของคนคะแนนสูงสุดคนเดียว วงเงินจึงมักเหลือแม้ตั้งเต็มเพดานแล้ว เลือกตรงนี้ถ้าอยากให้ระบบช่วยแบ่งเศษที่เหลือให้คนที่ % ยังไม่ถึงเพดานเท่า ๆ กันอัตโนมัติ — ไม่มีใครถูกดันเกินเพดานที่คุณกำหนดไว้">ⓘ</span></span>
+              <select id="customTopupMode">
+                <option value="none" selected>ไม่แบ่ง — ปล่อยเป็นวงเงินคงเหลือ (ค่าเดิม)</option>
+                <option value="equal_percent">แบ่งเป็น % เท่ากันทุกคนที่ยังไม่ถึงเพดาน</option>
+                <option value="equal_amount">แบ่งเป็นจำนวนเงิน (บาท) เท่ากันทุกคนที่ยังไม่ถึงเพดาน</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint" id="customTopPctHint" style="margin:8px 0 0;display:none;"></p>
+        </details>
+        </details>
+
+        <div class="field-box-row carry-options" id="carryOptions">
+          <label class="field-box"><span class="field-box-label">ส่วนที่เกินเพดานกลุ่มงาน
+            <span class="info-icon" tabindex="0" data-info="ส่วนที่คนชนเพดานกลุ่มงานควรได้แต่ได้ไม่ครบ จะแบ่งให้คนอื่น (เลือกบันทึกเป็นสถิติย้อนหลังด้วยได้) หรือเก็บสะสมไว้ให้คนนั้นจ่ายในปีที่เพดานขยับ — เปลี่ยนตรงนี้จะบันทึกเป็นค่าของปีงบนี้ (เหมือนหน้าตั้งค่า) แล้วคำนวณใหม่">ⓘ</span></span>
+            <select id="calcOverflowCarry">
+              <option value="0">แบ่งให้คนอื่นที่ยังไม่ชนเพดาน</option>
+              <option value="2">แบ่งให้คนอื่น + บันทึกสถิติว่าคนนั้นควรได้เท่าไร</option>
+              <option value="1">เก็บสะสมไว้ให้คนนั้น (ยกยอดข้ามปี)</option>
+            </select>
+          </label>
+          <label class="field-box hidden" id="calcCarryInBaseWrap"><span class="field-box-label">ฐานคิด % ของคนมียอดสะสม</span>
+            <select id="calcCarryInBase">
+              <option value="0">เงินเดือนจริง</option>
+              <option value="1">เงินเดือน + ยอดสะสมคงเหลือ</option>
+            </select>
+          </label>
+          <label class="field-box hidden" id="calcCappedPctFullWrap"><span class="field-box-label">% ที่แสดงของคนชนเพดาน (ในเอกสาร)</span>
+            <select id="calcCappedPctFull">
+              <option value="0">% ของเงินที่ได้จริง</option>
+              <option value="1">% เต็มก่อนชนเพดาน (ส่วนเกินหักเก็บสะสม)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="calcInsights" class="calc-insights">
+          <p class="hint" id="exportScopeHint" style="display:none;">"บันทึกผลลัพธ์"/"ส่งออก Excel" ใช้ข้อมูลจากแบบที่กำลังดูอยู่ตอนนี้เท่านั้น (ดูป้ายด้านบนว่ากำลังดูแบบไหน) ถ้าอยากได้แบบอื่น ให้กด "ดูรายละเอียด" ของแบบนั้นก่อน แล้วค่อยกดบันทึก/ส่งออก</p>
+          <div id="leftoverSuggestBox" class="leftover-suggest-box hidden"></div>
+          <details id="tSweepBox" class="t-sweep-box hidden">
+            <summary><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17V9"/><path d="M13 17V5"/><path d="M18 17v-6"/></svg> เทียบผลของ % สูงสุดหลายค่า — ควรตั้งเท่าไรดี?</summary>
+            <div id="tSweepContent" class="t-sweep-content">กำลังคำนวณ…</div>
+          </details>
+        </div>
+
+        <div class="summary-and-impact-wrap">
+          <div id="calcSummary" class="summary-box" style="margin-bottom:0;">ยังไม่ได้คำนวณ</div>
+          <div id="calcImpact" class="impact-box hidden"></div>
+        </div>
+      </div>
+    </div>
+    </aside>
+    <button type="button" id="calcSidebarToggleBtn" class="calc-sidebar-toggle" title="ซ่อน/แสดงกล่องคำนวณ" aria-expanded="true" aria-controls="calcSidebar">
+      <span id="calcSidebarToggleIcon" aria-hidden="true">‹</span>
+      <span class="calc-rail-label" aria-hidden="true">คำนวณ</span>
+    </button>
+    <div class="calc-main">
+    <div class="card">
+      <div class="form-row">
+        <label>เลขที่คำสั่ง (ไม่บังคับ)
+          <input type="text" id="calcOrderNo" placeholder="เช่น 134/2566">
+        </label>
+        <label>วันที่คำสั่ง (ไม่บังคับ)
+          <input type="text" id="calcOrderDate" placeholder="เช่น 29 กันยายน 2566">
+        </label>
+        <label>ชื่อหน่วยงาน (ใช้กับชีต "แบบข้าราชการ" ในไฟล์ที่ส่งออกเท่านั้น ไม่บังคับ)
+          <input type="text" id="calcOrgName" placeholder="เช่น กระทรวง.../กรม...">
+        </label>
+        <button class="btn" id="calcColumnMapBtn" type="button" title='กด "ส่งออก Excel" แล้วได้ไฟล์เดียวมีทั้ง 2 รูปแบบ (คนละชีต): "เลื่อนค่าตอบแทน ..." (บัญชีแนบท้ายคำสั่งแบบเดิม) และ "แบบข้าราชการ ..." (จัดหน้าตาคล้ายบัญชีข้าราชการ สูตรคำนวณพนักงานราชการเดิมทั้งหมด) — ไม่ต้องเลือกก่อนส่งออก ปุ่มนี้ใช้แค่กำหนดว่าคอลัมน์ของชีต "แบบข้าราชการ" จะดึงข้อมูลจากไหน'>เลือกคอลัมน์ชีต "แบบข้าราชการ" ⓘ</button>
+      </div>
+
+      <div id="calcPopoutScope">
+      <div id="calcScenarioOverview" class="scenario-overview">
+        <div class="scenario-overview-head">
+          <div><h3>เปรียบเทียบผลลัพธ์ก่อนเลือกแบบ</h3>
+          <p class="hint">ดูพร้อมกันว่าแต่ละแบบใช้เงินเท่าไร เหลือเท่าไร และแต่ละคนจะได้เงินเพิ่มเท่าไร — ยังไม่ถือว่าเป็นการปรับเงินจริง</p></div>
+        </div>
+        <div id="scenarioBudgetCompare"></div>
+        <div id="scenarioMatrix"></div>
+      </div>
+      <div id="calcScenarioDetail" class="scenario-detail hidden">
+        <div class="scenario-detail-head">
+          <div><button class="btn" id="scenarioBackBtn" type="button">← กลับไปเปรียบเทียบ</button>
+          <h3 id="scenarioDetailTitle">ปรับเงินจริงรายบุคคล</h3>
+          <p id="scenarioDetailHint" class="hint">เลือกแบบนี้แล้วจึงค่อยปรับรายคน ระบบจะแสดงผลกระทบและตรวจวงเงินก่อนยืนยัน</p></div>
+        </div>
+      </div>
+      <div id="calcEmployeeDetailTable" class="hidden">
+        <div class="scenario-detail-table-title"><strong>รายละเอียดรายบุคคล</strong><span class="hint">คลิก % ที่เลื่อน (เปิดโหมด %) หรือคลิก เงินเพิ่มจริง (เปิดโหมด ฿ ตรงๆ) เพื่อปรับรายคน · คลิกหัวคอลัมน์เพื่อเรียง คลิกคอลัมน์เดิมครบ 3 ครั้งเพื่อกลับไปลำดับเริ่มต้น</span></div>
+        <table class="data-table" id="calcDetailTable">
+          <thead><tr>
+            <th data-sort-key="position_no" title="เรียงตามตำแหน่งเลขที่จริง (เลขเดียวกับที่นำเข้าจากไฟล์) — ค่าเริ่มต้นตอนเปิดหน้านี้">ลำดับ</th><th>เข้าเกณฑ์</th><th data-sort-key="full_name">ชื่อ-สกุล</th><th data-sort-key="dept_name">สังกัด</th><th data-sort-key="final_score">คะแนน</th><th data-sort-key="months_worked">อายุงาน (เดือน)</th><th data-sort-key="salary_before">เงินเดือนก่อน</th>
+            <th title="% ที่ระบบเสนอจากวิธีที่เลือก ก่อนการแก้ด้วยมือ" data-sort-key="percent_base" id="pctBaseHeader">% ที่ระบบเสนอ</th><th data-sort-key="percent_increase">% ที่เลื่อน</th><th title="จำนวนเงินที่คำนวณจาก % × เงินเดือน ก่อนปัดขึ้นหลักสิบ" data-sort-key="amount_increase_raw">เงินเพิ่ม (คำนวณ)</th><th title="จำนวนเงินที่ได้รับจริงหลังปัดขึ้นเป็นหลักสิบบาท" data-sort-key="amount_increase">เงินเพิ่มจริง</th><th title="% ที่คำนวณย้อนกลับจาก &quot;เงินเพิ่มจริง&quot; หลังปัดขึ้นหลักสิบแล้ว — ตรงกับเงินที่จ่ายจริงเป๊ะ เอาไปกรอกเอกสารได้เลย (ไม่ใช่ตัวที่ใช้จัดลำดับ)" data-sort-key="percent_final">% สุดท้าย<br>(ลงเอกสาร)</th><th data-sort-key="salary_after">เงินเดือนหลัง</th><th>หมายเหตุ</th>
+          </tr></thead>
+          <tbody id="calcTableBody"></tbody>
+        </table>
+      </div>
+
+      <div id="manualAmountEditModal" class="modal hidden">
+        <div class="modal-box manual-edit-modal-box">
+          <div class="manual-edit-header">
+            <div>
+              <h3 id="manualEditTitle">ปรับเงินเลื่อนรายบุคคล</h3>
+              <div id="manualEditSubtitle" class="hint"></div>
+            </div>
+            <button class="modal-close" id="manualEditCloseBtn" type="button" aria-label="ปิด">×</button>
+          </div>
+          <div id="manualEditEmployeeCard" class="manual-edit-employee-card"></div>
+          <div class="manual-edit-scroll-area">
+            <div class="manual-edit-mode-row">
+              <span class="manual-edit-label">พิมพ์เป็น</span>
+              <div class="edit-mode-toggle" id="manualEditModeToggle">
+                <button type="button" id="manualEditPctBtn" class="active" title="กรอกเป็น % แล้วระบบคำนวณจำนวนเงินให้">% เปอร์เซ็นต์</button>
+                <button type="button" id="manualEditAmtBtn" title="กรอกเป็นจำนวนเงินบาทตรงๆ แล้วระบบคำนวณ % ย้อนกลับให้">฿ จำนวนเงิน</button>
+              </div>
+              <div class="hint" style="width:100%;margin:2px 0 6px;">เลือกได้ว่าจะพิมพ์เป็น % หรือพิมพ์จำนวนเงินบาทตรงๆ — อีกฝั่งคำนวณให้อัตโนมัติเสมอ</div>
+              <label class="manual-edit-input-wrap">
+                <span id="manualEditInputLabel">เปอร์เซ็นต์ที่เลื่อน</span>
+                <input type="number" id="manualEditInput" step="0.001" min="0" autocomplete="off">
+              </label>
+            </div>
+            <div class="manual-edit-preview" id="manualEditPreview"></div>
+            <div class="manual-edit-warning" id="manualEditWarning"></div>
+          </div>
+          <div class="manual-edit-actions">
+            <button class="btn" id="manualEditCancelBtn" type="button">ยกเลิก</button>
+            <button class="btn primary" id="manualEditApplyBtn" type="button">ใช้ค่าที่ปรับ</button>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div id="columnMapModal" class="modal hidden">
+        <div class="modal-box" style="max-width:720px;">
+          <h3>เลือกว่าแต่ละคอลัมน์ของรูปแบบ "คล้ายบัญชีข้าราชการ" จะดึงค่าจากฟิลด์ไหน</h3>
+          <p style="font-size:0.9em;color:#666;">
+            หัวตาราง (ชื่อคอลัมน์) เป็นไปตามแบบฟอร์มราชการตายตัว แก้ไม่ได้ — เลือกได้แค่ว่าแต่ละ
+            ช่องจะโชว์ข้อมูลอะไร หรือ "(เว้นว่าง)" ถ้าไม่มีข้อมูลที่ตรงกับความหมายจริงๆ ของคอลัมน์นั้น
+            บันทึกไว้แล้วจะใช้ทุกครั้งที่ส่งออกด้วยรูปแบบนี้ (จนกว่าจะแก้ใหม่)
+          </p>
+          <div id="columnMapList" style="max-height:50vh;overflow:auto;"></div>
+          <div style="margin-top:12px;display:flex;gap:8px;">
+            <button class="btn primary" id="columnMapSaveBtn">บันทึก</button>
+            <button class="btn" id="columnMapResetBtn">คืนค่าเริ่มต้น</button>
+            <button class="btn" id="columnMapCloseBtn">ปิด</button>
+          </div>
+        </div>
+      </div>
+      <details class="hint-collapsible">
+        <summary><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg> วิธีแก้ไข/ตรวจสอบผลลัพธ์รายบุคคล (คลิกเพื่อดู)</summary>
+        <p class="hint">ระบบตัดสิทธิ์อัตโนมัติตามเกณฑ์ (8 เดือน/คะแนน) แต่ถ้าคิดว่าระบบตัดสินผิด
+          ติ๊ก/ยกเลิกติ๊กช่อง "เข้าเกณฑ์" เพื่อพลิกกลับได้เอง — คลิกที่ช่อง "% ที่เลื่อน" เพื่อแก้ไขด้วยตนเอง
+          ระบบคำนวณจำนวนเงิน/วงเงินคงเหลือใหม่ทันที (ปัดขึ้นหลักสิบ) <strong>เมื่อปรับใครด้วยมือแล้ว (ขึ้นแถบสีเหลือง <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>)</strong>
+          ระบบจะเปลี่ยนเฉพาะคนที่คุณกำลังปรับเท่านั้น — <strong>จะไม่ย้ายเงินหรือเปลี่ยน % ของคนอื่นอัตโนมัติ</strong> เพื่อให้ผลลัพธ์คงที่และตรวจสอบย้อนหลังได้ง่าย
+          ถ้าเกินวงเงิน ระบบจะแจ้งว่าต้องลดรายการอื่นอีกเท่าไร แต่จะไม่ลดให้เอง และถ้าเกินเพดานรายบุคคล ระบบจะไม่ยอมรับค่า — กด "↺ กลับอัตโนมัติ" เพื่อคืนแถวที่ปรับกลับเป็นค่าคำนวณตั้งต้น
+          <br>เลือกความละเอียด % ที่เสนอได้ที่ dropdown ข้างปุ่มคำนวณ (2 หรือ 3 ตำแหน่ง) — ส่วนใครที่พิมพ์ % หรือ ฿ เอง
+          ทีละคน จะได้ทศนิยมเท่าไหร่ก็พิมพ์ได้อิสระอยู่แล้ว ไม่ผูกกับตัวเลือกนี้ (ผสมกันได้ในตารางเดียว)
+          <br>คอลัมน์ "อายุงาน (เดือน)" คือจำนวนเดือนที่ระบบคำนวณได้จริงจากวันบรรจุ (ใช้ตรวจสอบเกณฑ์ 8 เดือน) —
+          ตัวเลขเล็กๆ ใต้ % (เช่น "±0.046%/10฿") บอกว่าคนนั้นต้องขยับ % เท่าไหร่ถึงจะได้เงินเพิ่ม/ลดอีก 10 บาท
+          ที่ฐานเงินเดือนของเขา ใช้เป็นตัวช่วยตรวจสอบผลกระทบ ไม่ได้บังคับให้ใช้วงเงินที่เหลือจนหมด</p>
+      </details>
+    </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- ================= หลักการคำนวณ ================= -->
+  <section id="tab-principles" class="tab-panel">
+    <div class="card">
+      <h2>หลักการคำนวณเลื่อนค่าตอบแทนพนักงานราชการ</h2>
+      <p class="hint">อ้างอิงระเบียบสำนักนายกรัฐมนตรีว่าด้วยพนักงานราชการ พ.ศ. 2547 ข้อ 7 และประกาศคณะกรรมการ
+        บริหารพนักงานราชการ เรื่อง ค่าตอบแทนของพนักงานราชการ — สรุปเป็นภาษาที่อ่านเข้าใจง่าย ไม่ใช่ตัวบทกฎหมาย</p>
+
+      <h3>1. หลักการ 3 ข้อ (กติกาตายตัวที่ห้ามฝ่าฝืน)</h3>
+      <table class="data-table" style="margin-bottom:18px;">
+        <thead><tr><th style="width:40px;">ข้อ</th><th class="left">กติกา</th><th class="left">เหตุผล</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="left">ต้องปฏิบัติงานไม่น้อยกว่า 8 เดือนในรอบปีที่แล้วมา จึงมีสิทธิ์เลื่อนค่าตอบแทน</td>
+              <td class="left">คนที่เพิ่งบรรจุกลางปียังทำงานไม่ครบรอบประเมิน</td></tr>
+          <tr><td>2</td><td class="left">เลื่อนได้คนละไม่เกิน 6% ของฐานค่าตอบแทนตนเอง</td>
+              <td class="left">กันไม่ให้คนใดคนหนึ่งได้เกินสมควร</td></tr>
+          <tr><td>3</td><td class="left">รวมทุกคนต้องไม่เกิน 4% ของฐานค่าตอบแทนพนักงานราชการทั้งหมด (ทุกคน ไม่ใช่แค่ผู้มีสิทธิ์) ณ วันที่ 1 กันยายน</td>
+              <td class="left">ควบคุมวงเงินงบประมาณรวมของหน่วยงาน</td></tr>
+        </tbody>
+      </table>
+
+      <h3>2. คะแนนประเมินคำนวณยังไง</h3>
+      <p>แต่ละรอบมี 2 องค์ประกอบ ถ่วงน้ำหนักไม่เท่ากัน:</p>
+      <p style="text-align:center; font-weight:600; margin:10px 0;">
+        คะแนนรวมของรอบ = (องค์ประกอบ 1.1 × 80%) + (องค์ประกอบ 1.2 × 20%)
+      </p>
+      <p>ปีหนึ่งมี 2 รอบ (รอบ 1: ต.ค.-มี.ค., รอบ 2: เม.ย.-ก.ย.) คะแนนสรุปรวมทั้งปี = เฉลี่ยของทั้ง 2 รอบ
+        <br>ถ้าใครทำงานแค่รอบเดียว (เช่น บรรจุกลางปี ไม่มีข้อมูลรอบแรก) ระบบใช้คะแนนของรอบที่มีข้อมูลจริงเท่านั้น
+        ไม่เอา 0 ของรอบที่ยังไม่ได้ทำงานมาถ่วงเฉลี่ยให้คะแนนต่ำผิดปกติ</p>
+
+      <h3>3. % ที่แต่ละคนได้ — ไม่มีสูตรตายตัว! เลือกได้ 5 วิธี</h3>
+      <div class="import-summary" style="margin:10px 0 18px;">
+        ระเบียบกำหนดแค่ <strong>"เพดาน"</strong> (ข้อ 2-3 ด้านบน) แต่ไม่ได้กำหนดว่าจะ "แบ่ง" กันยังไงให้แต่ละคน
+        ตามคะแนน — ระบบนี้จึง <strong>"เสนอ"</strong> ตัวเลขให้อัตโนมัติเท่านั้น เลือก "วิธีแบ่ง %" ได้ที่ dropdown
+        ข้างปุ่มคำนวณ แล้วให้ผู้ใช้ <strong>คลิกปรับตัวเลขในตารางได้อิสระ</strong> อยู่ดี — ระบบแค่คอยเตือนถ้าใครเกิน 6%
+        หรือรวมแล้วเกินวงเงิน ไม่ได้บังคับว่าต้องใช้ตัวเลขที่เสนอมา
+      </div>
+      <table class="data-table" style="margin-bottom:14px;">
+        <thead><tr><th class="left">วิธี</th><th class="left">หลักการ</th><th class="left">ข้อควรระวัง</th></tr></thead>
+        <tbody>
+          <tr><td class="left">1. ไล่ตามอันดับ<br><span class="hint">(ค่าเริ่มต้น)</span></td>
+              <td class="left">เรียงคนคะแนนมาก→น้อย แล้วลด % ลงทีละขั้นเท่าๆ กันทุกอันดับ เช่น อันดับ 1 ได้ 6%
+                อันดับ 2 ได้ 5.65% อันดับ 3 ได้ 5.30% (ลดทีละ 0.35% เท่ากันทุกขั้น) — สูตรเดียวกับที่หน่วยงาน
+                เคยใช้ในไฟล์ Excel เดิม เข้าใจง่าย อธิบายให้คนอื่นฟังง่ายที่สุด</td>
+              <td class="left">ไม่ดูว่าคะแนนจริงห่างกันแค่ไหน — คนละ 0.4 คะแนน กับคนละ 8 คะแนน ถ้าติดอันดับติดกัน
+                ก็ลด % เท่ากัน</td></tr>
+          <tr><td class="left">2. ตามสัดส่วนคะแนน</td>
+              <td class="left">% ขึ้นอยู่กับคะแนนเทียบกับคนสูงสุดตรงๆ เช่น ถ้าคะแนนของคุณเป็น 90% ของคนอันดับ 1
+                (คะแนน ÷ คะแนนสูงสุด) คุณก็จะได้ % ประมาณ 90% ของคนอันดับ 1 ด้วยเช่นกัน</td>
+              <td class="left">ถ้าคะแนนทุกคนสูงใกล้เคียงกันหมด (เช่น 95–100) ผลลัพธ์จะออกมาใกล้เคียงกันไปด้วย
+                แยกคนเก่งกับคนเก่งน้อยกว่าได้ไม่ค่อยชัด</td></tr>
+          <tr><td class="left">3. แบ่งตามช่วงคะแนน<br><span class="hint">(% เท่ากันในกลุ่ม ไม่ใช่บาทเท่ากัน)</span></td>
+              <td class="left">จัดคนเป็นกลุ่มตามระดับผลประเมิน (ดีเด่น/ดีมาก/ดี/พอใช้ — ปรับช่วงคะแนนของแต่ละ
+                ระดับได้ที่แท็บตั้งค่า ค่าเริ่มต้น ≥95 / 85–94.99 / 75–84.99) คนกลุ่มเดียวกันได้ % เท่ากันหมด
+                เป็นวิธีที่เข้าใจง่ายที่สุดเวลาต้องอธิบายให้คนอื่นฟัง</td>
+              <td class="left">คนคะแนนใกล้กันมากแต่อยู่คนละกลุ่ม (เช่น 79.9 กับ 80.0) ได้ % ต่างกันเยอะ และถ้า
+                ทุกคนอยู่กลุ่มเดียวกันหมด (เช่น คะแนนจริงทุกคน 97–100 อยู่ในกลุ่ม "ดีเด่น" หมด) จะไม่มีการ
+                แบ่งแยกเลย ทุกคนได้ % เท่ากันหมดทั้งกลุ่ม</td></tr>
+          <tr><td class="left">4. สมดุล<br><span class="hint">(แนะนำ)</span></td>
+              <td class="left">ผสมข้อดีของ 2 วิธีบน: % ต่างกันตามคะแนนห่างกันจริง (เหมือนวิธีที่ 2) แต่มีขั้นต่ำ
+                กันไว้ไม่ให้คนคะแนนต่ำสุดในกลุ่มเหลือน้อยเกินไป จึงยังใช้วงเงินได้เกือบเต็มเหมือนวิธีที่ 1
+                — ตัวอย่าง: คนละ 0.8 คะแนน จะได้ % ต่างกันเป็น 2 เท่าของคนละ 0.4 คะแนนพอดี ตรงตามสัดส่วน
+                คะแนนจริง ไม่ใช่ขั้นบันไดเท่ากันหมดแบบวิธีที่ 1</td>
+              <td class="left">สูตรซับซ้อนกว่าวิธีอื่น อธิบายให้คนอื่นเข้าใจที่มาของตัวเลขยากกว่า แต่ผลลัพธ์
+                ยุติธรรมกับคะแนนจริงมากกว่า</td></tr>
+          <tr><td class="left">5. กำหนดเอง</td>
+              <td class="left">พิมพ์ <strong>% สูงสุดที่กำหนดเอง</strong> ของคนคะแนนสูงสุดเอง แทนที่จะให้ระบบหาจากงบให้
+                แล้วเลือก <strong>"รูปแบบการไล่ลด"</strong> (ใช้สูตรเดียวกับ 4 วิธีข้างบนได้เลย) ระบบจะไล่
+                คำนวณคนที่เหลือให้ทันทีตามสูตรที่เลือก ยึด % สูงสุดที่กำหนดมา — ถ้ายังไม่พิมพ์ ระบบจะโชว์ "%
+                อ้างอิง" (จากวิธีสมดุล) ให้ดูเป็นแนวทางก่อน</td>
+              <td class="left">เงินรวมอาจเกิน/ไม่ถึงงบได้ถ้า % สูงสุดที่กำหนดไม่พอดีกับงบจริง (ระบบจะเตือนให้เห็น
+                ไม่บังคับพอดีงบเหมือนวิธีอัตโนมัติ) เหมาะกับกรณีที่มีเกณฑ์พิเศษเฉพาะหน่วยงาน หรืออยากทดลอง
+                ปรับดูผลกระทบ</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">กด "คำนวณ" ซ้ำด้วยวิธีอื่น (ปีงบเดิม) ระบบจะสร้างเป็น "แบบคำนวณ" ใหม่ให้เทียบกับแบบก่อนหน้า
+        ไม่ทับของเดิม — ลองหลายวิธีแล้วดูตารางเปรียบเทียบก่อนตัดสินใจว่าจะใช้แบบไหนได้เลย</p>
+
+      <details class="method-detail-box">
+        <summary><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/></svg> อยากรู้สูตรจริงๆ ว่าคำนวณยังไง — กดดูรายละเอียด + ตัวอย่างตัวเลขจริงทีละขั้น</summary>
+        <div class="method-detail-body">
+
+          <h4>ภาพรวมทั้งกระบวนการ: จากงบก้อนเดียว จนถึงเงินของแต่ละคน</h4>
+          <p>ทุกวิธีเดินตาม 6 ขั้นนี้เหมือนกันหมด ต่างกันแค่ขั้นที่ 4 (สูตรแจกจ่าย) เท่านั้น:</p>
+          <table class="data-table" style="margin-bottom:14px;">
+            <thead><tr><th class="left">ขั้น</th><th class="left">ทำอะไร</th><th class="left">ใครกำหนด</th></tr></thead>
+            <tbody>
+              <tr><td class="left"><strong>1. หาวงเงิน</strong></td>
+                  <td class="left">รวมเงินเดือนทุกคน × % วงเงิน (ค่าเริ่มต้น 4%) = <code>B</code> เช่น 8,214 บาท
+                    — นี่คือเงินก้อนเดียวที่มีให้แจกทั้งกลุ่ม</td>
+                  <td class="left">ตั้งค่า → วงเงินรวม %</td></tr>
+              <tr><td class="left"><strong>2. คัดผู้มีสิทธิ์</strong></td>
+                  <td class="left">ตัดคนที่อายุงานไม่ถึงเกณฑ์ หรือคะแนนต่ำกว่าขั้นต่ำออก คนที่เหลือคือคนที่จะได้แบ่งเงิน</td>
+                  <td class="left">ตั้งค่า → อายุงานขั้นต่ำ, คะแนนขั้นต่ำ</td></tr>
+              <tr><td class="left"><strong>3. หา T</strong></td>
+                  <td class="left">ลองไล่ค่า T (% ของคนคะแนนสูงสุด) ด้วย binary search หาค่าที่ใหญ่ที่สุดที่ยังไม่ทำให้
+                    เงินรวมเกิน <code>B</code> — ต้องลองเพราะการปัดขึ้นหลักสิบทำให้แก้สมการตรง ๆ ไม่ได้</td>
+                  <td class="left">ระบบหาให้ (หรือพิมพ์เองในโหมด "กำหนดเอง")</td></tr>
+              <tr><td class="left"><strong>4. แจกจ่าย</strong></td>
+                  <td class="left">เอา T ไปคำนวณ % ของแต่ละคนตามสูตรของวิธีที่เลือก — <strong>ขั้นเดียวที่ 4 วิธีต่างกัน</strong>
+                    (ไล่ตามอันดับ / สัดส่วนคะแนน / ช่วงคะแนน / สมดุล)</td>
+                  <td class="left">คุณเลือกวิธี (+ ส่วนต่าง ถ้าใช้วิธีสมดุล)</td></tr>
+              <tr><td class="left"><strong>5. แปลงเป็นเงิน</strong></td>
+                  <td class="left"><code>%(i) × เงินเดือน(i) ÷ 100</code> แล้ว<strong>ปัดขึ้นหลักสิบ</strong>ตามประกาศ
+                    คพร. ข้อ 8 (ห้ามปัดลง)</td>
+                  <td class="left">กฎหมายบังคับ ปรับไม่ได้</td></tr>
+              <tr><td class="left"><strong>6. เศษที่เหลือ</strong></td>
+                  <td class="left">มักเหลือเงินไม่กี่บาทเพราะปัดหลักสิบทำให้พอดีเป๊ะไม่ได้ ระบบจะแนะนำว่าควรเพิ่มให้ใครก่อน
+                    หรือแบ่งอัตโนมัติให้ก็ได้ (โหมดกำหนดเอง)</td>
+                  <td class="left">คุณตัดสินใจ / ปรับมือใน Matrix</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">ข้อสังเกตที่ช่วยให้เข้าใจทั้งระบบ: <strong>งบเป็นตัวตั้ง ไม่ใช่เพดาน 6%</strong> —
+            เพดาน 6% เป็นแค่ "ห้ามเกิน" ตามกฎหมาย ส่วนตัวเลขที่ได้จริงถูกบีบด้วยวงเงินที่มีเสมอ นั่นแปลว่า
+            ถ้าคนหนึ่งได้มากขึ้น อีกคนต้องได้น้อยลงเสมอ (เงินก้อนเดียวกัน) การเลือกวิธี/ส่วนต่างจึงไม่ใช่การ
+            เลือกว่า "จ่ายเยอะหรือน้อย" แต่คือการเลือกว่า "จะแบ่งก้อนเดิมอย่างไร"</p>
+
+          <h4>จุดที่ระบบตัดสินใจให้ไม่ได้ — ต้องเป็นคนตัดสินใจเอง</h4>
+          <p>ระบบคำนวณเลขให้ได้ แต่<strong>ตอบไม่ได้ว่าอะไรยุติธรรม</strong> 3 เรื่องนี้เป็นนโยบายที่ต้องเลือกเอง
+            และควรบันทึกเหตุผลไว้ก่อนคำนวณ เพื่อให้ตอบได้เวลาถูกถามย้อนหลัง:</p>
+          <table class="data-table" style="margin-bottom:14px;">
+            <thead><tr><th class="left">ต้องตัดสินใจ</th><th class="left">คำถามที่ต้องตอบตัวเองก่อน</th></tr></thead>
+            <tbody>
+              <tr><td class="left"><strong>เลือกวิธีไหน</strong></td>
+                  <td class="left">ความต่างของคะแนนควรแปลงเป็นเงินที่ต่างกันแค่ไหน? ถ้าคะแนนทุกคนกระจุกในช่วงแคบ
+                    (เช่น 97-100) ความต่างนั้นอาจมาจากผู้ประเมินมือหนักมือเบา ไม่ใช่ผลงานจริง</td></tr>
+              <tr><td class="left"><strong>ส่วนต่างเท่าไร</strong><br><span class="hint">(วิธีสมดุล/กำหนดเอง)</span></td>
+                  <td class="left">คนคะแนนต่ำสุดควรได้อย่างน้อยกี่ % ของคนสูงสุด? — <strong>เลือกค่าไหนก็ใช้วงเงิน
+                    เท่ากันแทบทั้งหมด</strong> ไม่ต้องแลกกับงบที่เสียไป จึงเป็นการตัดสินใจเชิงคุณค่าล้วน ๆ</td></tr>
+              <tr><td class="left"><strong>เกณฑ์ในหน้าตั้งค่า</strong></td>
+                  <td class="left">ขั้นลดหลั่นต่ออันดับ (วิธี 1) และช่วงคะแนนของแต่ละระดับ (วิธี 3) — สองค่านี้
+                    ควบคุมช่องว่างของวิธีนั้น ๆ โดยตรง เปลี่ยนแล้วผลลัพธ์เปลี่ยนทั้งตาราง</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">⚠️ ถ้าปล่อยให้ระบบเลือกส่วนต่างให้อัตโนมัติ กล่องสรุปผลจะบอกเสมอว่าเลือกค่าอะไรให้ และ
+            มีค่าอื่นใดบ้างที่ใช้วงเงินเท่ากัน — <strong>อ่านบรรทัดนั้นทุกครั้งก่อนบันทึกผล</strong> เพราะระบบ
+            เลือกค่าที่ห่างที่สุดให้เสมอเมื่อเสมอกัน ซึ่งอาจไม่ใช่สิ่งที่ตั้งใจ</p>
+
+          <h4>ก่อนถึงขั้นที่ 1: "คะแนน" กับ "อายุงาน" คำนวณมาจากอะไร</h4>
+          <p>สองค่านี้เป็นวัตถุดิบตั้งต้นที่ทุกสูตรด้านล่างใช้ แต่ถูกคำนวณมาก่อนหน้าคนละที่กัน:</p>
+          <p><strong>คะแนน <code>s(i)</code> = ค่าเฉลี่ยของทุกรอบการประเมินที่กรอกไว้</strong></p>
+          <p style="text-align:center;font-size:15px;margin:12px 0;">
+            <code>s(i) = ( คะแนนรวมรอบที่ 1 + คะแนนรวมรอบที่ 2 + ... ) ÷ จำนวนรอบที่กรอก</code>
+          </p>
+          <p>ปัดเป็นทศนิยม 4 ตำแหน่ง — <strong>เป็นค่าเฉลี่ยธรรมดา ไม่ได้ถ่วงน้ำหนักรอบใดเป็นพิเศษ</strong>
+            ถ้ากรอกแค่รอบเดียวก็ใช้รอบนั้นเป็นคะแนนสุดท้ายเลย (หารด้วย 1) และถ้ายังไม่กรอกเลยจะไม่มีคะแนน
+            ทำให้ไม่เข้าเกณฑ์โดยอัตโนมัติ</p>
+          <p><strong>อายุงาน = จำนวนเดือน "แบบปฏิทิน" ที่ปฏิบัติงานจริงภายในปีงบประมาณนั้น</strong>
+            นับจากวันบรรจุ (หรือวันเริ่มปีงบ แล้วแต่อันไหนหลังกว่า) ถึงสิ้นปีงบ (30 ก.ย.) โดยนับรวมวันสุดท้าย</p>
+          <p class="hint">⚠️ จุดที่เคยผิดพลาดและแก้แล้ว: ระบบ<strong>ไม่ได้</strong>ใช้วิธี "จำนวนวัน ÷ 30.4368"
+            เพราะทำให้ขอบเกณฑ์เพี้ยน — คนบรรจุ 1 ก.พ. ถึง 30 ก.ย. คือ <strong>8 เดือนเต็มตามปฏิทิน</strong>
+            (ครบเกณฑ์) แต่วิธีหารค่าเฉลี่ยจะได้ 7.95 เดือน ทำให้ถูกตัดสิทธิ์ทั้งที่ครบตามระเบียบ ระบบจึงนับ
+            เดือนเต็มตามปฏิทินก่อน แล้วค่อยคิดเศษวันที่เหลือเป็นสัดส่วนของเดือนนั้น ๆ</p>
+
+          <h4>ตัวแปรที่ใช้ร่วมกันทั้ง 4 วิธี</h4>
+          <table class="data-table" style="margin-bottom:14px;">
+            <thead><tr><th class="left">สัญลักษณ์</th><th class="left">ความหมาย</th><th class="left">ตัวอย่าง</th></tr></thead>
+            <tbody>
+              <tr><td class="left"><code>n</code></td><td class="left">จำนวนผู้มีสิทธิ์เลื่อน</td><td class="left">7</td></tr>
+              <tr><td class="left"><code>i</code></td><td class="left">ลำดับคน (เรียงคะแนนมาก→น้อย)</td><td class="left">1..7</td></tr>
+              <tr><td class="left"><code>s</code></td><td class="left">คะแนนของแต่ละคน</td><td class="left">100.00, 99.60, ...</td></tr>
+              <tr><td class="left"><code>w</code></td><td class="left">เงินเดือนของแต่ละคน</td><td class="left">21,830, 27,650, ...</td></tr>
+              <tr><td class="left"><code>B</code></td><td class="left">วงเงินรวมที่ใช้ได้ (4% ของเงินเดือนรวมทุกคน)</td><td class="left">8,214 บาท</td></tr>
+              <tr><td class="left"><code>P_max</code></td><td class="left">เพดาน % ต่อคนตามกฎหมาย (ห้ามเกิน)</td><td class="left">6.0%</td></tr>
+              <tr><td class="left"><code>T</code></td><td class="left"><strong>% ของคนคะแนนสูงสุด — ตัวที่ต้องหาก่อนเสมอ</strong></td><td class="left">แล้วแต่ข้อมูล/งบ</td></tr>
+            </tbody>
+          </table>
+
+          <h4>ขั้นที่ 0 (ทำก่อนทุกวิธี): หา T จากงบประมาณ ไม่ใช่จากเพดาน 6%</h4>
+          <p><code>P_max</code> = 6% คือ "ห้ามเกิน" ตามกฎหมายเท่านั้น ไม่ใช่ค่าที่คนอันดับ 1 จะได้เสมอไป —
+            ระบบจะ<strong>ลองไล่ค่า T</strong> จาก 0% ขึ้นไปเรื่อยๆ คำนวณเงินทุกคนตามสูตรของวิธีที่เลือก
+            แล้วปัดขึ้นหลักสิบ บวกรวมทั้งกลุ่ม เทียบกับ <code>B</code> — หา T ตัวที่<strong>ใหญ่ที่สุดที่ยังไม่ทำให้เงินรวมเกิน B</strong>
+            (และไม่เกิน P_max ด้วย) นี่คือเหตุผลที่ต้องลอง (binary search) ไม่ใช่คำนวณตรงๆ เพราะการปัดขึ้นหลักสิบทำให้
+            แก้สมการตรงๆ ไม่ได้</p>
+          <table class="data-table" style="margin-bottom:14px;">
+            <thead><tr><th class="left">ลองให้อันดับ 1 ได้</th><th class="left">เงินรวมที่ต้องจ่าย</th><th class="left">เทียบงบ 8,214</th></tr></thead>
+            <tbody>
+              <tr><td class="left">5.00%</td><td class="left">7,340</td><td class="left">ยังพอ ✓ (ลองสูงขึ้นอีก)</td></tr>
+              <tr><td class="left">5.60%</td><td class="left">8,200</td><td class="left"><strong>ยังพอ ✓ — จุดสุดท้ายก่อนเกิน</strong></td></tr>
+              <tr><td class="left">5.61%</td><td class="left">8,230</td><td class="left">เกิน ✗ — หยุดที่ 5.60% แทน</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">พอได้ T แล้ว แต่ละวิธีจะเอา T ไปแจกจ่ายต่อให้แต่ละคนตามหลักการคนละแบบ (ดูด้านล่าง)
+            — ตัวเลขในตารางนี้เป็นตัวอย่างของกรณีหนึ่งเท่านั้น แต่ละวิธีจะได้ T คนละค่ากันเพราะสูตรแจกจ่าย
+            ต่างกัน ทำให้เงินรวมที่ต้องจ่ายที่ T เท่ากันไม่เท่ากัน</p>
+
+          <h4>T ไม่ได้คูณกับเงินเดือนตรง ๆ — ต้องผ่าน "%" เป็นตัวกลางเสมอ 2 ขั้น</h4>
+          <p>จุดที่มักสับสน: คิดว่า <strong>เงินที่ได้ = T × คน × เงินเดือน</strong> ตรง ๆ แต่จริง ๆ ต้อง
+            แยกเป็น 2 ขั้นเสมอ เพราะ <code>T</code> คือ % ของ<strong>คนคะแนนสูงสุดคนเดียว</strong> ไม่ใช่
+            % ที่ทุกคนได้เท่ากัน — คนอื่นต้องผ่านสูตรของแต่ละวิธีก่อนถึงจะได้ % ของตัวเอง</p>
+          <p style="text-align:center;font-size:15px;margin:14px 0;">
+            <strong>ขั้นที่ 1:</strong> <code>%(i) = T × สัดส่วน(i)</code> &nbsp;&nbsp;→&nbsp;&nbsp;
+            <strong>ขั้นที่ 2:</strong> <code>เงินที่ได้(i) = %(i) × w(i) ÷ 100</code>
+          </p>
+          <p>"สัดส่วน(i)" คือสูตรของแต่ละวิธี (คนละแบบกัน — ดูรายละเอียดแต่ละวิธีด้านล่าง) ตัวอย่างวิธีที่ 2
+            (ตามสัดส่วนคะแนน) กับคนคะแนน 98.8, เงินเดือน 29,000 บาท, T = 4.03%:</p>
+          <table class="data-table" style="margin-bottom:14px;">
+            <thead><tr><th class="left">ขั้น</th><th class="left">คำนวณ</th><th class="left">ได้</th></tr></thead>
+            <tbody>
+              <tr><td class="left">1. หา %</td><td class="left"><code>4.03 × (98.8 ÷ 100)</code></td><td class="left">3.98%</td></tr>
+              <tr><td class="left">2. หาเงิน</td><td class="left"><code>29,000 × 3.98 ÷ 100</code></td><td class="left">1,154 บาท → ปัดขึ้น → <strong>1,160 บาท</strong></td></tr>
+            </tbody>
+          </table>
+          <p class="hint">สังเกตว่า <code>T</code> (4.03%) กับ <code>%(i)</code> ของคนนี้ (3.98%) เป็นคนละตัวกัน
+            — T คือเพดานบนสุดที่คนคะแนนสูงสุดในกลุ่มเท่านั้นจะได้เต็ม คนอื่นได้น้อยกว่า T เสมอตามสูตรของ
+            แต่ละวิธี ไม่มีใครในตารางได้มากกว่า T เลย</p>
+
+          <h4>1. ไล่ตามอันดับ</h4>
+          <p><strong>สูตร:</strong> <code>p(i) = T − (rank(i) − 1) × k</code> — ลบไปทีละขั้นเท่ากันเป๊ะตามอันดับ
+            ไม่สนคะแนนจริง (<code>k</code> = "ขั้นลดหลั่นต่ออันดับ" — ปรับได้ทั้งในหน้าคำนวณตอนเลือกวิธีนี้
+            (มีผลเฉพาะรอบนั้น) และที่หน้าตั้งค่าเป็นค่าตั้งต้นของทั้งปี ค่าเริ่มต้น 0.35%)</p>
+          <table class="data-table" style="margin-bottom:14px;">
+            <thead><tr><th class="left">อันดับ</th><th class="left">คะแนน</th><th class="left">คำนวณ</th><th class="left">% ที่ได้</th></tr></thead>
+            <tbody>
+              <tr><td class="left">1</td><td class="left">100.00</td><td class="left">6.000 − (0×0.35)</td><td class="left">6.000%</td></tr>
+              <tr><td class="left">2</td><td class="left">99.60</td><td class="left">6.000 − (1×0.35)</td><td class="left">5.650%</td></tr>
+              <tr><td class="left">7</td><td class="left">97.20</td><td class="left">6.000 − (6×0.35)</td><td class="left">3.900%</td></tr>
+            </tbody>
+          </table>
+
+          <h4>2. ตามสัดส่วนคะแนน</h4>
+          <p><strong>สูตร:</strong> <code>p(i) = T × (s(i) ÷ s(1))</code> — คูณ T ด้วยสัดส่วนคะแนนตัวเองเทียบคนสูงสุดตรงๆ</p>
+          <table class="data-table" style="margin-bottom:14px;">
+            <thead><tr><th class="left">คน</th><th class="left">คะแนน</th><th class="left">คำนวณ</th><th class="left">% ที่ได้</th></tr></thead>
+            <tbody>
+              <tr><td class="left">A</td><td class="left">100.00</td><td class="left">4.430 × (100.00÷100.00)</td><td class="left">4.430%</td></tr>
+              <tr><td class="left">B</td><td class="left">99.60</td><td class="left">4.430 × (99.60÷100.00)</td><td class="left">4.412%</td></tr>
+              <tr><td class="left">G</td><td class="left">97.20</td><td class="left">4.430 × (97.20÷100.00)</td><td class="left">4.306%</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">สังเกตว่า % ต่างกันน้อยมาก (4.306%-4.430%) เพราะคะแนนทุกคนใกล้เคียงกันอยู่แล้ว
+            (90-100) สัดส่วนเทียบกันเลยใกล้ 1 ตลอด</p>
+          <p><strong>ทำไมถึงต่างกันน้อยขนาดนี้:</strong> สูตรนี้เทียบคะแนนกับ <strong>0</strong> ไม่ใช่เทียบกับ
+            คนคะแนนต่ำสุดในกลุ่มเหมือนวิธีที่ 4 — เลข 0% ของสูตรนี้อยู่ที่คะแนน 0 คะแนน แต่ในทางปฏิบัติไม่มี
+            ใครต่ำกว่าเกณฑ์ผ่าน (75 คะแนน) อยู่แล้ว ทุกคนเลยกระจุกอยู่แถบบนสุดของเส้นเสมอ ความต่าง 2-3 คะแนน
+            ระหว่างคนในกลุ่มจึงกลายเป็นสัดส่วนที่เล็กมากเมื่อเทียบกับฐาน 100</p>
+          <p><strong>เหมาะกับใคร:</strong> ใช้เมื่อเชื่อว่าคนที่ผ่านเกณฑ์ทุกคนทำงานดีใกล้เคียงกัน และไม่อยาก
+            ให้ความต่างเล็กน้อยของคะแนน (ซึ่งอาจมาจากผู้ประเมินให้คะแนนมือหนักมือเบาไม่เท่ากัน) กลายเป็นเงิน
+            ที่ต่างกันมาก — ตอบคำถามเรื่องความเป็นธรรมได้ง่ายที่สุดโดยไม่ต้องตั้งค่าอะไรเพิ่ม แต่ก็แทบไม่มี
+            ผลจูงใจ เพราะคนได้คะแนนสูงสุดกับต่ำสุดในกลุ่มต่างกันแค่หลักสิบบาทต่อเดือน</p>
+          <p><strong>ข้อดีที่มักถูกมองข้าม:</strong> เสถียรข้ามปีที่สุดในบรรดา 4 วิธี — ไม่ผูกกับคนคะแนนต่ำสุด
+            ในกลุ่มเหมือนวิธีที่ 4 (ที่คนคะแนนตกไปมากคนเดียวจะดึง % ของทุกคนเปลี่ยนตาม) ปีไหนมีใครคะแนนตก
+            ก็ไม่กระทบคนอื่นเลย เพราะฐานของสูตรคือคะแนนสูงสุดซึ่งมักอยู่ใกล้ 100 ทุกปีอยู่แล้ว</p>
+
+          <h4>3. แบ่งตามช่วงคะแนน</h4>
+          <p><strong>สูตร:</strong> จัดกลุ่มตามคะแนนก่อน (ดีเด่น/ดีมาก/ดี/พอใช้ — ปรับเกณฑ์ได้ที่หน้าตั้งค่า)
+            แล้ว <code>p(i) = T − (tier(i) − tier(1)) × k</code> — คนกลุ่มเดียวกัน <code>tier</code> เท่ากัน ได้ % เท่ากันเป๊ะ</p>
+          <table class="data-table" style="margin-bottom:14px;">
+            <thead><tr><th class="left">คน</th><th class="left">คะแนน</th><th class="left">กลุ่ม (≥95=ดีเด่น)</th><th class="left">% ที่ได้</th></tr></thead>
+            <tbody>
+              <tr><td class="left">A</td><td class="left">100.00</td><td class="left">ดีเด่น</td><td class="left">4.360%</td></tr>
+              <tr><td class="left">B</td><td class="left">99.60</td><td class="left">ดีเด่น</td><td class="left">4.360%</td></tr>
+              <tr><td class="left">G</td><td class="left">97.20</td><td class="left">ดีเด่น (คนละอันดับ กลุ่มเดียวกัน)</td><td class="left">4.360%</td></tr>
+            </tbody>
+          </table>
+
+          <h4>4. สมดุล (แนะนำ) — อธิบายละเอียดสุดเพราะสูตรซับซ้อนกว่าเพื่อน</h4>
+          <p><strong>แนวคิด:</strong> ผสมข้อดีของวิธี 1+2 — ไล่ตามระยะห่างคะแนนจริง (เหมือนวิธี 2) แต่ตั้ง
+            "พื้น" กันคนคะแนนต่ำสุดเหลือ 0% (แก้จุดอ่อนของวิธี "ไล่ตามช่องว่างคะแนน" แบบเดิมที่ถอดออกจาก
+            ระบบไปแล้ว)</p>
+          <p><strong><code>r</code> (floor ratio / อัตราขั้นต่ำ) กำหนดเองได้ หรือให้ระบบหาให้อัตโนมัติ</strong> —
+            ในหน้าคำนวณมีช่อง <strong>"ส่วนต่าง: คนต่ำสุดได้อย่างน้อย (% ของคนสูงสุด) — floor ratio"</strong>
+            ซึ่งก็คือ <code>r</code> ตัวนี้ ตรงกับตัวแปร <code>floor_ratio</code> ในโค้ด (พารามิเตอร์
+            <code>custom_floor_ratio</code> ตอนส่งเข้า API) ใส่ 75 = <code>r</code> 0.75 <strong>เว้นว่างไว้</strong>
+            ระบบจะไล่ลอง <code>r</code> ตั้งแต่ 0.05 ถึง 0.95 (ทีละ 0.05) แล้วเลือกค่าที่
+            <strong>ใช้วงเงินได้มากที่สุด</strong> ถ้าใช้ได้เท่ากันหลายค่าจะเลือก <code>r</code> ที่ต่ำที่สุด
+            เพราะยิ่งต่ำยิ่งถ่างช่วง % ระหว่างคนคะแนนสูงกับต่ำ = สะท้อนความต่างของคะแนนได้ชัดกว่า
+            (ไม่ยอมให้ต่ำกว่า 0.05 เพราะ 0 = คนคะแนนต่ำสุดได้ 0% ซึ่งคือปัญหาที่วิธีนี้ตั้งใจแก้ตั้งแต่แรก)</p>
+          <p class="hint">⚠️ <strong>ข้อควรรู้เกี่ยวกับโหมดอัตโนมัติ:</strong> ในทางปฏิบัติมักมี <code>r</code>
+            หลายค่าที่ใช้วงเงินได้<em>เท่ากันเป๊ะ</em> (เคสจริงเคยเจอ 12 จาก 19 ค่า) กฎ "เลือกค่าต่ำสุด"
+            จึงแปลว่าระบบเลือกช่วงที่ <strong>ห่างที่สุด</strong> ให้เสมอ ทั้งที่เลือกค่าที่เป็นธรรมกว่าก็ได้
+            โดยไม่เสียวงเงินเพิ่มแม้แต่บาทเดียว — กล่องสรุปผลจึงแสดงเสมอว่ารอบนี้ใช้ <code>r</code> เท่าไร
+            และมีช่วงค่าใดบ้างที่ใช้งบเท่ากัน เพื่อให้ตัดสินใจเองได้ ไม่ใช่ปล่อยให้ระบบเลือกแทนแบบเงียบ ๆ</p>
+          <p><strong>สูตร:</strong></p>
+          <p style="text-align:center;font-size:15px;margin:14px 0;">
+            <code>p(i) = r·T + T(1−r) × ( 1 − (s(1) − s(i)) ÷ (s(1) − s(n)) )</code>
+          </p>
+          <p>อ่านเป็นภาษาคน: <code>r·T</code> คือ "พื้น" ที่ทุกคนได้อย่างน้อย ส่วนที่เหลือ <code>T(1−r)</code>
+            ไล่แจกตามว่า "ตกลงมาจากคนสูงสุดกี่ % ของระยะทางทั้งหมด" — ตกน้อย (ใกล้บนสุด) ได้ส่วนที่เหลือเยอะ
+            ตกเยอะ (ใกล้ล่างสุด) ได้ส่วนที่เหลือน้อย</p>
+          <p class="hint">ตัวอย่างข้างล่างนี้ระบบหา <code>r</code> ได้ = <strong>0.55</strong> และ
+            <code>T</code> = <strong>5.800%</strong> → พื้น = 0.55×5.800 = <strong>3.190%</strong>,
+            ส่วนที่ไล่แจก = 5.800−3.190 = <strong>2.610%</strong>, ระยะห่างคะแนนทั้งกลุ่ม = 100.00−97.20 = <strong>2.80</strong>
+            (ถ้าเปลี่ยนข้อมูล ตัวเลขเหล่านี้จะเปลี่ยนตามทั้งหมดโดยอัตโนมัติ)</p>
+          <table class="data-table" style="margin-bottom:8px;">
+            <thead><tr><th class="left">คน</th><th class="left">คะแนน</th><th class="left">ห่างจาก A</th><th class="left">สัดส่วนที่ตก</th><th class="left">คำนวณ</th><th class="left">% ที่ได้</th></tr></thead>
+            <tbody>
+              <tr><td class="left">A</td><td class="left">100.00</td><td class="left">0.00</td><td class="left">0.0000</td><td class="left">3.190 + 2.610×(1−0.0000)</td><td class="left">5.800%</td></tr>
+              <tr><td class="left">B</td><td class="left">99.60</td><td class="left">0.40</td><td class="left">0.1429</td><td class="left">3.190 + 2.610×(1−0.1429)</td><td class="left">5.430%</td></tr>
+              <tr><td class="left">C</td><td class="left">98.80</td><td class="left">1.20</td><td class="left">0.4286</td><td class="left">3.190 + 2.610×(1−0.4286)</td><td class="left">4.680%</td></tr>
+              <tr><td class="left">D</td><td class="left">98.40</td><td class="left">1.60</td><td class="left">0.5714</td><td class="left">3.190 + 2.610×(1−0.5714)</td><td class="left">4.310%</td></tr>
+              <tr><td class="left">E</td><td class="left">98.00</td><td class="left">2.00</td><td class="left">0.7143</td><td class="left">3.190 + 2.610×(1−0.7143)</td><td class="left">3.940%</td></tr>
+              <tr><td class="left">F</td><td class="left">97.60</td><td class="left">2.40</td><td class="left">0.8571</td><td class="left">3.190 + 2.610×(1−0.8571)</td><td class="left">3.570%</td></tr>
+              <tr><td class="left">G</td><td class="left">97.20</td><td class="left">2.80 (สูงสุด)</td><td class="left">1.0000</td><td class="left">3.190 + 2.610×(1−1.0000)</td><td class="left">3.190%</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">เช็คขอบเขต: คนบนสุด (สัดส่วน=0) ได้ p=T เต็ม, คนล่างสุด (สัดส่วน=1) ได้ p=r·T
+            (ขั้นต่ำพอดีเป๊ะ) — ถ้าทุกคนคะแนนเท่ากันหมด (ส่วนหารเป็น 0) ระบบจะกันไว้ให้ทุกคนได้ T เท่ากัน
+            ไม่หารด้วยศูนย์</p>
+
+          <h4>สิ่งที่คนถามบ่อยเรื่องวิธีที่ 4: อะไรเป็นตัวกำหนดช่องว่างระหว่างคน</h4>
+          <p><strong>ช่องว่างระหว่างอันดับ 1 กับ 2 ไม่ได้เป็นตัวกำหนดคนที่เหลือ</strong> — มันเป็น
+            <em>ผลลัพธ์</em> เหมือนกับคนอื่น ๆ ทุกคน สิ่งที่กำหนดทั้งตารางจริง ๆ คือ
+            <strong>คะแนนของคนสูงสุดกับคนต่ำสุดเท่านั้น</strong> เพราะสองค่านี้เป็นตัวตั้งอัตรา:</p>
+          <p style="text-align:center;font-size:15px;margin:14px 0;">
+            <code>อัตราต่อ 1 คะแนน = ( T − พื้น ) ÷ ( คะแนนสูงสุด − คะแนนต่ำสุด )</code>
+          </p>
+          <p>จากตัวอย่างข้างบน: (5.800 − 3.190) ÷ (100.00 − 97.20) = <strong>0.932% ต่อ 1 คะแนน</strong>
+            คนตรงกลางทุกคนแค่ถูกวางลงบนเส้นเส้นนี้ตามคะแนนของตัวเอง ใครห่างจากคนบนสุดกี่คะแนน ก็คูณอัตรานี้
+            เข้าไปตรง ๆ ไม่มีใครถูกลด/เพิ่มเป็นกรณีพิเศษ</p>
+          <p><strong>ประโยคที่ใช้ตอบเวลาถูกถามได้เลย:</strong> "ทุก 0.4 คะแนนคิดเป็น 0.37% เท่ากันทุกช่วง
+            คุณห่างจากอันดับ 1 อยู่ 3 ช่วง จึงห่าง 1.12%" — ผู้ถูกประเมินคูณเลขตรวจเองได้ ไม่ต้องเชื่อระบบ</p>
+          <p><strong>ข้อควรระวังที่ต้องรู้:</strong> เพราะอัตรามาจากหัวกับท้ายของตาราง
+            <strong>คนคะแนนต่ำสุดเพียงคนเดียวจึงมีอิทธิพลต่อ % ของทุกคน</strong> ถ้าปีไหนมีคนคะแนนตกไปมาก
+            คนเดียว ระยะห่างทั้งกลุ่มจะถูกยืดออก ทำให้คนที่เหลือได้ % เปลี่ยนไปด้วยทั้งที่คะแนนตัวเองเท่าเดิม
+            (ตรงข้ามกับวิธีที่ 1 ที่ใช้ลำดับล้วน ๆ ถ้าลำดับไม่สลับ ตัวเลขจะไม่ขยับเลยแม้แต่คนเดียว)
+            — ถ้ากังวลเรื่องความผันผวนข้ามปี ให้<strong>กำหนด "ส่วนต่าง" เองไว้คงที่ทุกปี</strong>
+            (เช่น 75%) แทนการปล่อยให้ระบบเลือกให้ จะล็อกช่วงไว้ไม่ให้ลอยตามข้อมูลของแต่ละปี</p>
+
+          <h4>ทำไมทุกวิธีถึงคิดเป็น "%" ไม่ใช่ "จำนวนเงิน"</h4>
+          <p>เพราะประกาศ คพร. กำหนดหลักเกณฑ์ไว้เป็น<strong>อัตราร้อยละของค่าตอบแทน</strong> และวงเงินรวมก็
+            คิดเป็นร้อยละของฐานค่าตอบแทน ผลประเมินจึงกำหนด "อัตรา" ไม่ได้กำหนด "จำนวนเงิน" โดยตรง</p>
+          <p><strong>ผลข้างเคียงที่ต้องอธิบายให้ได้:</strong> เงินที่ได้จริง = % × เงินเดือนเดิม แปลว่า
+            <strong>คนคะแนนรองอาจได้เงิน (บาท) มากกว่าคนคะแนนสูงสุดได้</strong> ถ้าฐานเงินเดือนสูงกว่า เช่น
+            คนได้ 5.44% จากฐาน 27,650 ได้ 1,510 บาท ขณะที่คนได้ 5.95% จากฐาน 21,830 ได้ 1,300 บาท —
+            ไม่ใช่ความผิดพลาด แต่เป็นผลของการคิดเป็นร้อยละตามระเบียบ</p>
+          <p>เวลามีคนทักว่า "ทำไมคนคะแนนน้อยกว่าได้เงินมากกว่า" คำตอบคือ
+            <strong>ต้องเทียบกันที่ % ไม่ใช่ที่บาท</strong> เพราะ % คือสิ่งที่ผลประเมินตัดสิน ส่วนจำนวนเงินขึ้นกับ
+            ฐานเงินเดือนเดิมซึ่งสะท้อนอายุงาน/ประสบการณ์ที่สะสมมาก่อนหน้า ไม่ใช่ผลงานของรอบนี้</p>
+
+          <h4>สรุปเทียบ 4 วิธี: อะไรคุมช่องว่าง และเสถียรข้ามปีแค่ไหน</h4>
+          <table class="data-table" style="margin-bottom:14px;">
+            <thead><tr><th class="left">วิธี</th><th class="left">อะไรเป็นตัวคุมช่องว่าง</th><th class="left">ปรับที่ไหน</th><th class="left">เสถียรข้ามปี</th></tr></thead>
+            <tbody>
+              <tr><td class="left">1. ไล่ตามอันดับ</td>
+                  <td class="left"><strong>ลำดับ</strong>ล้วน ๆ ทุกช่วงห่างเท่ากันหมด ไม่สนใจว่าคะแนนห่างกันจริงเท่าไร</td>
+                  <td class="left">ตั้งค่า → ขั้นลดหลั่นต่ออันดับ</td>
+                  <td class="left"><strong>สูงมาก</strong> — ถ้าลำดับไม่สลับ ตัวเลขไม่ขยับเลยแม้คะแนนเปลี่ยน</td></tr>
+              <tr><td class="left">2. ตามสัดส่วนคะแนน</td>
+                  <td class="left">สัดส่วนคะแนนเทียบ <strong>0</strong> — ทุกคนกระจุกแถบบนเสมอ ช่องว่างจึงแคบมาก</td>
+                  <td class="left">ปรับไม่ได้ (เป็นธรรมชาติของสูตร)</td>
+                  <td class="left"><strong>สูง</strong> — ฐานคือคะแนนสูงสุดซึ่งมักใกล้ 100 ทุกปี</td></tr>
+              <tr><td class="left">3. แบ่งตามช่วงคะแนน</td>
+                  <td class="left"><strong>เส้นแบ่งระดับ</strong> คนในระดับเดียวกันได้เท่ากันเป๊ะ ถ้าทุกคนอยู่ระดับเดียวกัน
+                    จะไม่ต่างกันเลย</td>
+                  <td class="left">ตั้งค่า → ช่วงคะแนนแต่ละระดับ</td>
+                  <td class="left"><strong>สูง</strong> — แต่กระโดดแรงถ้าใครข้ามเส้นแบ่ง</td></tr>
+              <tr><td class="left">4. สมดุล</td>
+                  <td class="left">คะแนนของ<strong>คนสูงสุดกับคนต่ำสุด</strong> (+ ส่วนต่างที่ตั้ง) — คนตรงกลางไม่มีอิทธิพล</td>
+                  <td class="left">ช่อง "ส่วนต่าง" ในหน้าคำนวณ</td>
+                  <td class="left"><strong>ต่ำสุด</strong> — คนคะแนนต่ำสุดคนเดียวเปลี่ยน % ของทุกคน ยกเว้นล็อกส่วนต่างไว้เอง</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">ถ้ากังวลว่าจะถูกถาม "ทำไมปีนี้ผมได้ไม่เท่าปีที่แล้วทั้งที่คะแนนเท่าเดิม" — ให้ดูคอลัมน์
+            ขวาสุด วิธีที่ 4 เสี่ยงกับคำถามนี้ที่สุดถ้าปล่อยส่วนต่างเป็นอัตโนมัติ แก้ได้ด้วยการกำหนดส่วนต่าง
+            เองเป็นค่าเดิมทุกปี (เช่น 75%) จะล็อกช่วงไว้ไม่ให้ลอยตามข้อมูลของแต่ละปี</p>
+
+          <h4>สุดท้าย: เอา % ไปเป็นเงินยังไง (ทุกวิธีใช้ขั้นตอนนี้เหมือนกัน)</h4>
+          <p style="text-align:center;font-size:15px;margin:14px 0;">
+            <code>เงินก่อนปัด = w(i) × p(i) ÷ 100</code> &nbsp;→&nbsp; <code>เงินจริง = ปัดขึ้นหลักสิบ(เงินก่อนปัด)</code>
+          </p>
+          <p>ตัวอย่าง B: เงินเดือน 27,650 × 5.280% = 1,459.92 → ปัดขึ้น → <strong>1,460 บาท</strong> —
+            ทำแบบนี้กับทุกคนแล้วบวกรวม จะได้ตัวเลข "เงินรวมที่ต้องจ่าย" ที่ใช้เช็คกับงบในขั้นที่ 0 ข้างบน</p>
+        </div>
+      </details>
+
+      <h3>4. การปัดเศษและวงเงินคงเหลือ</h3>
+      <p>จำนวนเงินที่เลื่อนของแต่ละคน <strong>ปัดขึ้นเป็นหลักสิบบาทเสมอ</strong> (เช่น คำนวณได้ 873.20 บาท → ปัดเป็น 880 บาท)</p>
+      <p class="hint">ในแท็บ "คำนวณเลื่อนค่าตอบแทน" ตารางแสดง "เงินเพิ่ม (คำนวณ)" และ "เงินเพิ่มจริง" เพื่อแยกให้เห็นว่าค่าที่คำนวณจาก % ถูกปัดขึ้นเป็นจำนวนเงินจริงเท่าไร วงเงินที่เหลือหลังการคำนวณจะไม่ถูกปันเพิ่มให้อัตโนมัติ</p>
+
+      <h3>5. ลองคำนวณด้วยมือดูสักตัวอย่าง</h3>
+      <p>สมมติมี 3 คน: A คะแนน 100 เงินเดือน 20,000 / B คะแนน 90 เงินเดือน 25,000 / C คะแนน 80 เงินเดือน 15,000 (แต่ C บรรจุยังไม่ครบ 8 เดือน)</p>
+      <table class="data-table" style="margin:10px 0;">
+        <thead><tr><th class="left">ขั้นตอน</th><th class="left">คำนวณ</th></tr></thead>
+        <tbody>
+          <tr><td class="left">1. หาวงเงินรวม</td><td class="left">(20,000+25,000+15,000) × 4% = <strong>2,400 บาท</strong> (ห้ามเกิน)</td></tr>
+          <tr><td class="left">2. เรียงคนมีสิทธิ์ตามคะแนน</td><td class="left">A (100) → B (90) — C ตัดออก ไม่มีสิทธิ์ (0%)</td></tr>
+          <tr><td class="left">3. ลองเดา % ให้ A แล้วลดหลั่นลงมา</td><td class="left">A=5.8% → 20,000×5.8%=1,160 / B=4.8% → 25,000×4.8%=1,200</td></tr>
+          <tr><td class="left">4. รวมแล้วเทียบวงเงิน</td><td class="left">1,160+1,200 = 2,360 ≤ 2,400 ✅ (เหลือ 40 บาท ใช้ได้)</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">ขั้นตอนที่ 3-4 (เสนอ % → เช็ควงเงิน → ปรับถ้าต้องการ) คือสิ่งที่ระบบทำให้อัตโนมัติเวลากดปุ่ม "คำนวณ" — หากมีวงเงินเหลือ ระบบจะแสดงยอดคงเหลือ ไม่กระจายเพิ่มให้ใครโดยอัตโนมัติ</p>
+
+      <h3>6. ฟีเจอร์เสริมที่เกี่ยวกับการตัดสินใจ</h3>
+      <table class="data-table">
+        <thead><tr><th class="left">ฟีเจอร์</th><th class="left">ใช้ทำอะไร</th></tr></thead>
+        <tbody>
+          <tr><td class="left">checkbox "เข้าเกณฑ์" (แท็บคำนวณ)</td>
+              <td class="left">ระบบตัดสิทธิ์อัตโนมัติตามเกณฑ์ 8 เดือน/คะแนน แต่พลิกกลับได้เองถ้าคิดว่าควรต่างจากนี้
+                (ปุ่ม "↺ กลับอัตโนมัติ" ข้างป้ายรูปกุญแจ คืนแถวนั้นกลับให้ระบบคำนวณเองอีกครั้ง)</td></tr>
+          <tr><td class="left">ตั้งค่าเฉพาะปีงบประมาณ (แท็บตั้งค่า)</td>
+              <td class="left">ปีไหนรัฐเปลี่ยนเกณฑ์ (เช่น เพดานรวมจาก 4% เป็นอย่างอื่น) ตั้งเฉพาะปีนั้นได้ ไม่กระทบปีอื่น</td></tr>
+          <tr><td class="left">ประวัติการบันทึกผลลัพธ์ (แท็บตั้งค่า)</td>
+              <td class="left">ทุกครั้งที่กด "บันทึกผลลัพธ์" ระบบจดไว้ถาวรว่าตอนนั้นใช้เกณฑ์อะไร ดูย้อนหลังได้ แม้จะแก้เกณฑ์ซ้ำทีหลัง</td></tr>
+        </tbody>
+      </table>
+
+      <h3>7. ลองหลายแบบก่อนตัดสินใจ (แบบคำนวณ / scenario)</h3>
+      <p>กด "คำนวณ" ซ้ำด้วยวิธี/ค่าที่ต่างจากเดิม เพื่อสร้างเป็นแบบใหม่ให้เทียบกัน ไม่ทับแบบเดิม
+        มีตารางเทียบให้เห็นทุกแบบพร้อมกัน (ใช้วงเงินเท่าไร ปรับมือกี่คน) ก่อนเลือกว่าจะใช้แบบไหนจริง —
+        <strong>แบบคำนวณเก็บไว้ในเบราว์เซอร์เท่านั้น ปิดแท็บแล้วหาย</strong> ต้องส่งออก Excel ไว้ก่อนถ้าจะใช้จริง</p>
+      <p>ช่อง "% ที่เลื่อน" คลิกแล้วมีปุ่มสลับ "%" / "฿" ให้เลือกกรอกที่จำนวนเงินบาทตรงๆ ก็ได้ ระบบคำนวณ
+        % ย้อนกลับให้เอง — สะดวกเวลาอยากปิดวงเงินที่เหลือให้พอดีเป๊ะโดยไม่ต้องนั่งคิด % เอง</p>
+
+      <h3>8. เรื่องที่ต้องปรับเองก่อนใช้งานจริง</h3>
+      <p class="hint">ค่า "คะแนนขั้นต่ำของระดับดี" และเกณฑ์ระดับอื่นๆ (ดีเด่น/ดีมาก/พอใช้ — ใช้กับวิธีคำนวณแบบ
+        tier) ตั้งต้นไว้ตามเกณฑ์ทั่วไป (95/85/75/65) ถ้าหน่วยงานใช้เกณฑ์อื่น ปรับได้เองที่แท็บตั้งค่าด้านล่าง
+        โดยไม่ต้องแก้โค้ด</p>
+    </div>
+  </section>
+
+  <!-- ================= ตั้งค่า ================= -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card" id="storageCard" style="margin-bottom:16px;">
+      <h2>ที่เก็บข้อมูล</h2>
+      <p class="hint">ข้อมูลทั้งหมดอยู่ในไฟล์เดียวในโฟลเดอร์นี้ — ย้ายเครื่อง: กด "สำรองข้อมูล" แล้วนำไฟล์ไปกู้คืนที่เครื่องใหม่
+        (ตอนเปิดครั้งแรก) หรือก๊อปทั้งโฟลเดอร์ไป</p>
+      <p><code id="storagePath">-</code></p>
+      <div class="storage-actions">
+        <button type="button" class="btn" id="storageBackupBtn">สำรองข้อมูล (ดาวน์โหลดไฟล์ .db)</button>
+        <button type="button" class="btn secondary" id="storageMoveBtn">ย้ายไปเก็บที่อื่น…</button>
+        <button type="button" class="btn secondary" id="storageRestoreBtn">กู้คืนจากไฟล์สำรอง…</button>
+        <input type="file" id="storageRestoreFile" accept=".db" class="hidden">
+      </div>
+    </div>
+    <div class="card settings-highlight" style="margin-bottom:16px;">
+      <h2>ตั้งค่าเกณฑ์ตามปีงบประมาณ</h2>
+      <div class="fy-pick-row">
+        <label for="fySettingsYearPick" class="fy-pick-label">ปีงบประมาณ</label>
+        <select id="fySettingsYearPick"></select>
+        <span id="fyNewYearBox" class="fy-new-year-box hidden">
+          <input type="number" id="fySettingsYear" list="fiscalYearOptions" min="2500" max="3000" step="1" placeholder="พ.ศ. เช่น 2570" aria-label="ปีงบประมาณใหม่ (พ.ศ.)">
+          <button class="btn primary" id="fySettingsLoadBtn" type="button">เริ่มตั้งค่าปีนี้</button>
+        </span>
+      </div>
+      <div id="fySettingsStatus" class="hint"></div>
+      <div id="fySettingsYearList" class="hidden"></div>
+      <button class="hidden" id="fySettingsSeeMoreBtn" type="button"></button>
+    </div>
+
+    <form id="fySettingsForm" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <h2>หลักเกณฑ์และวงเงิน</h2>
+        <div class="form-grid">
+          <label>ทำงานขั้นต่ำในรอบปี
+            <span class="input-suffix-wrap"><input type="number" id="fySetMinTenure" min="0"><span class="input-suffix">เดือน</span></span>
+          </label>
+          <label>เพดานการเลื่อนต่อคน
+            <span class="input-suffix-wrap"><input type="number" id="fySetMaxPercent" min="0" step="0.1"><span class="input-suffix">% ของเงินเดือน</span></span>
+          </label>
+          <label>วงเงินรวมทั้งหน่วยงาน
+            <span class="input-suffix-wrap"><input type="number" id="fySetBudgetPercent" min="0" step="0.1"><span class="input-suffix">% ของเงินเดือนรวม ณ 1 ก.ย.</span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h2>เกณฑ์คะแนน</h2>
+        <p class="hint" id="tierScoreHelp">กรอกคะแนนขั้นต่ำของแต่ละระดับ จากสูงไปต่ำ — ต่ำกว่า "พอใช้" คือ "ต้องปรับปรุง" · คนที่ได้ต่ำกว่า "ดี" จะไม่ได้เลื่อน</p>
+        <div class="form-grid">
+          <label>ดีเด่น
+            <span class="input-suffix-wrap"><input type="number" id="fySetTierScore1" min="0" max="100" step="0.1" aria-describedby="tierScoreHelp"><span class="input-suffix">คะแนนขึ้นไป</span></span>
+          </label>
+          <label>ดีมาก
+            <span class="input-suffix-wrap"><input type="number" id="fySetTierScore2" min="0" max="100" step="0.1" aria-describedby="tierScoreHelp"><span class="input-suffix">คะแนนขึ้นไป</span></span>
+          </label>
+          <label>ดี (ขั้นต่ำที่ได้เลื่อน)
+            <span class="input-suffix-wrap"><input type="number" id="fySetMinScoreDi" min="0" max="100" step="0.1" aria-describedby="tierScoreHelp"><span class="input-suffix">คะแนนขึ้นไป</span></span>
+          </label>
+          <label>พอใช้
+            <span class="input-suffix-wrap"><input type="number" id="fySetTierScore4" min="0" max="100" step="0.1" aria-describedby="tierScoreHelp"><span class="input-suffix">คะแนนขึ้นไป</span></span>
+          </label>
+        </div>
+        <div id="fyTierPreview" class="reference-note-display" style="margin-top:10px;">
+          ระบบจะแสดงช่วงคะแนนให้ดูตรงนี้หลังจากกรอกเกณฑ์
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h2>อ้างอิงประกาศ</h2>
+        <label>เกณฑ์ปีนี้มาจากประกาศฉบับไหน ข้อไหน (ไม่บังคับ — จะแสดงในหน้าคำนวณให้ตรวจย้อนได้)
+          <input type="text" id="fySetReferenceNote" class="input-full" placeholder="เช่น ประกาศคณะกรรมการบริหารพนักงานราชการ (ฉบับที่ 9) พ.ศ. 2569 ข้อ 3">
+        </label>
+      </div>
+
+      <details class="card settings-details" style="margin-bottom:16px;">
+        <summary><span class="settings-details-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg> เพดานเงินเดือนตามกลุ่มงาน</span>
+          <span class="hint">แก้เฉพาะเมื่อมีประกาศอัตราใหม่ · ระบบจะไม่ให้เงินเดือนหลังเลื่อนเกินขั้นสูง</span></summary>
+        <p class="hint">ชื่อกลุ่มงานต้องตรงกับคอลัมน์ "กลุ่มงาน" ของพนักงาน ค่าที่บันทึกจะผูกกับปีนี้เท่านั้น ไม่กระทบปีก่อน</p>
+        <table class="data-table" id="jobGroupTable">
+          <thead><tr><th>กลุ่มงาน</th><th>ขั้นต่ำ (บาท)</th><th>ขั้นสูง (บาท)</th></tr></thead>
+          <tbody id="jobGroupTableBody"></tbody>
+        </table>
+      </details>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h2>เมื่อเงินเดือนชนเพดานกลุ่มงาน</h2>
+        <p class="hint">คนที่เงินเดือนหลังเลื่อนเกินขั้นสูงของกลุ่มงาน จะได้เลื่อนแค่ถึงเพดาน — ส่วนที่เหลือที่เขาควรได้จะทำอย่างไร</p>
+        <div class="form-row field-box-row">
+          <label class="field-box"><span class="field-box-label">ส่วนที่ได้ไม่ครบ</span>
+            <select id="fySetOverflowCarry">
+              <option value="0">แบ่งให้คนอื่นที่ยังไม่ชนเพดาน (ค่าเดิม)</option>
+              <option value="2">แบ่งให้คนอื่น + บันทึกสถิติว่าคนนั้นควรได้เท่าไร (ดูย้อนหลังได้ ไม่ได้จ่าย)</option>
+              <option value="1">เก็บสะสมไว้ให้คนนั้น ยกยอดข้ามปี</option>
+            </select>
+          </label>
+          <label class="field-box hidden" id="fySetCarryInBaseWrap"><span class="field-box-label">ฐานคำนวณ % ของคนที่มียอดสะสม</span>
+            <select id="fySetCarryInBase">
+              <option value="0">เงินเดือนจริง (ไม่เอายอดสะสมมาคิด)</option>
+              <option value="1">เงินเดือน + ยอดสะสม (เอายอดสะสมมาคิดด้วย)</option>
+            </select>
+          </label>
+          <label class="field-box hidden" id="fySetCappedPctFullWrap"><span class="field-box-label">% ที่แสดงของคนชนเพดาน (ในเอกสาร)</span>
+            <select id="fySetCappedPctFull">
+              <option value="0">% ของเงินที่ได้จริง</option>
+              <option value="1">% เต็มก่อนชนเพดาน (ส่วนเกินหักเก็บสะสม)</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">ยอดสะสมจะจ่ายให้ก่อนในปีที่เพดานขยับขึ้นจนมีที่ว่าง โดยใช้วงเงินของปีนั้น และรวมกับการเลื่อนแล้วต้องไม่เกินเพดาน % ต่อคน ·
+          วงเงินรวมและเพดานกลุ่มงานยังคิดจากเงินเดือนจริงเสมอ · คนที่ไม่มียอดสะสม ได้ผลเหมือนเดิมทุกกรณี ·
+          ยอดสะสมเริ่มต้นนำเข้าได้จากคอลัมน์ "ยอดสะสม" ในไฟล์ Excel (ไม่บังคับ)</p>
+      </div>
+
+      <div class="settings-savebar" id="fySaveBar">
+        <span class="settings-savebar-text" id="fyDirtyText">ยังไม่มีการแก้ไข</span>
+        <div class="form-actions" style="margin:0;">
+          <button type="button" class="btn" id="fySettingsApplyDefaultsBtn" title="ใส่ค่ามาตรฐานของระบบให้ทั้งชุด (ยังไม่บันทึกจนกว่าจะกดบันทึก)">ใช้ค่าเริ่มต้นของระบบ</button>
+          <button type="button" class="btn" id="fySettingsRevertBtn">ยกเลิกการแก้ไข</button>
+          <button type="submit" class="btn primary" id="fySettingsSaveBtn">บันทึก</button>
+        </div>
+      </div>
+
+      <details class="card settings-details" style="margin:16px 0;">
+        <summary><span class="settings-details-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> ประวัติการบันทึกผลของปีนี้</span></summary>
+        <div id="fySnapshotBox"></div>
+      </details>
+
+      <div class="card danger-zone">
+        <h2>พื้นที่อันตราย</h2>
+        <p class="hint">ลบปีงบประมาณนี้ทั้งปี — รายชื่อที่ผูกกับปีนี้ คะแนน ผลคำนวณ การตั้งค่า และประวัติการบันทึก กู้คืนไม่ได้ (ปีอื่นไม่ถูกลบ) ใช้เมื่อสร้างปีผิดเท่านั้น</p>
+        <button type="button" class="btn danger" id="fySettingsDeleteBtn">ลบปีงบประมาณนี้…</button>
+      </div>
+    </form>
+  </section>
+
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<div id="serverDownModal" class="modal hidden">
+  <div class="modal-box">
+    <h3>การเชื่อมต่อกับ server หลุด</h3>
+    <p id="serverDownStatus">กำลังพยายามเชื่อมต่อใหม่…</p>
+    <button id="serverDownReloadBtn" class="secondary-btn" type="button">ปิดหน้านี้</button>
+  </div>
+</div>
+
+<div id="infoPopover" class="info-popover hidden" role="tooltip"></div>
+<script src="/static/js/heartbeat.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

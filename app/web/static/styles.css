@@ -1,0 +1,1246 @@
+/* [v1.43.0] ฟอนต์ Sarabun ฝังมากับโปรแกรม (static/fonts, OFL) — เดิมโหลดจาก Google Fonts ทำให้เครื่องที่
+   ไม่มีอินเทอร์เน็ต (วงในราชการ) ได้ฟอนต์ระบบแทน หน้าตาไม่เหมือนกันทุกเครื่อง */
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/static/fonts/sarabun-thai-400-normal.woff2") format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/static/fonts/sarabun-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/static/fonts/sarabun-thai-500-normal.woff2") format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/static/fonts/sarabun-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("/static/fonts/sarabun-thai-600-normal.woff2") format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("/static/fonts/sarabun-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 700 800; font-display: swap;
+  src: url("/static/fonts/sarabun-thai-700-normal.woff2") format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 700 800; font-display: swap;
+  src: url("/static/fonts/sarabun-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* [v1.43.0] โทนสีตามแนวทาง UI ภาครัฐ (ui-ux-pro-max: "Government/Public Service" — navy + blue,
+   คอนทราสต์สูง) ทุกคู่สีตัวอักษร/พื้นหลังผ่าน WCAG AA (4.5:1) */
+:root {
+  --color-primary: #0369a1;        /* ปุ่มหลัก/ลิงก์/แท็บที่เลือก — ขาวบนสีนี้ 5.9:1 */
+  --color-primary-dark: #075985;
+  --color-primary-light: #e0f2fe;
+  --color-heading: #0f172a;        /* หัวข้อ (navy) */
+  --color-danger: #dc2626;
+  --color-success: #047857;        /* เขียวเข้มพอให้ใช้เป็นสีตัวอักษรได้ (5.5:1) */
+  --color-warning: #b45309;
+  --color-accent: #0e7490;
+  --color-bg: #f8fafc;
+  --color-card: #ffffff;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;     /* เดิม #64748b — เข้มขึ้นให้ตัวเล็กอ่านง่าย (7.6:1) */
+  --focus-ring: 0 0 0 3px rgb(3 105 161 / 0.35);
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+  --shadow-md: 0 4px 6px -1px rgb(15 23 42 / 0.10), 0 2px 4px -2px rgb(15 23 42 / 0.08);
+  --radius: 10px;
+  --font: "Sarabun", "Leelawadee UI", "Segoe UI", Tahoma, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.topbar {
+  background: var(--color-card);
+  color: var(--color-text);
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--color-border);
+}
+.topbar-title-row { display: flex; align-items: center; gap: 12px; }
+.topbar h1 { font-size: 20px; margin: 0; font-weight: 800; color: var(--color-primary); }
+.version-badge {
+  font-size: 12px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.topbar-sub { margin: 6px 0 0; font-size: 13px; color: var(--color-text-muted); }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 12px 28px 0;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.tab-btn {
+  border: none;
+  background: transparent;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-family: var(--font);
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  color: var(--color-text-muted);
+  transition: background-color .15s, color .15s;
+}
+.tab-btn:hover { background: var(--color-bg); color: var(--color-text); }
+.tab-btn.active {
+  color: #fff;
+  font-weight: 700;
+  background: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+main { padding: 20px 24px 60px; max-width: 1800px; margin: 0 auto; }  /* v1.39.1: เดิม 1200px เหลือที่ว่างซ้ายขวาเยอะบนจอกว้าง */
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-sm);
+}
+.card h2 {
+  margin-top: 0; font-size: 17px;
+  display: flex; align-items: center; gap: 10px;
+}
+.card h2::before { content: ""; width: 4px; height: 18px; background: var(--color-primary); border-radius: 4px; flex-shrink: 0; }
+.card h3 { font-size: 14.5px; margin: 22px 0 8px; color: var(--color-primary-dark); }
+.card h3:first-of-type { margin-top: 14px; }
+.card p { line-height: 1.7; font-size: 13.5px; }
+
+.form-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.form-row label, .form-grid label {
+  display: flex;
+  flex-direction: column;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  gap: 4px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px 18px;
+  margin-bottom: 8px;
+}
+.form-actions { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 4px; }
+
+input, select {
+  font-family: var(--font);
+  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--color-text);
+}
+input:focus, select:focus { outline: 2px solid rgba(37,99,235,0.35); border-color: var(--color-primary); }
+
+.btn {
+  font-family: var(--font);
+  font-size: 13.5px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  cursor: pointer;
+  color: var(--color-text);
+  font-weight: 700;
+  transition: background-color .15s, box-shadow .15s, transform .15s;
+}
+.btn:hover { background: #f0f2f7; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.primary { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+.btn.primary:hover { background: var(--color-primary-dark); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.btn.danger { color: var(--color-danger); border-color: var(--color-danger); background: #fff; }
+.btn.danger:hover { background: #fef2f2; }
+/* v1.37.87: ปุ่ม "ยืนยันนำเข้า" ใช้สีเขียว (--color-success) แยกจาก .btn.primary (น้ำเงิน/ม่วง) ที่ใช้
+   กับปุ่ม "ไปหน้าถัดไป" ทั่วแอป — ปุ่มนี้ต่างจากปุ่มนำทางตรงที่กดแล้ว "เขียนข้อมูลจริงลงระบบ" ทันที
+   (สร้างหน่วยงาน/พนักงาน/แทนที่ข้อมูลปีนั้น) ให้สีต่างไปช่วยเตือนว่าไม่ใช่แค่การกดผ่านไปหน้าถัดไปเฉยๆ */
+.btn.confirm { background: var(--color-success); color: #fff; border-color: var(--color-success); }
+.btn.confirm:hover { background: #0d9c6f; box-shadow: var(--shadow-md); transform: translateY(-1px); }
+/* v1.37.88: ปุ่ม "ถัดไป" (นำทางไปขั้นตอนถัดไป) ใช้สีฟ้าอมเขียว (accent) แยกออกจาก:
+   - สีตัวหนังสือ "ขั้นตอนที่ N" (--color-primary, ม่วง/น้ำเงิน) กันสับสนว่าปุ่มคือส่วนหนึ่งของป้ายบอกขั้นตอน
+   - .btn.confirm (เขียว) ที่ใช้กับปุ่ม "เขียนข้อมูลจริงลงระบบ" อย่าง "ยืนยันนำเข้า" ซึ่งเป็นคนละความหมาย */
+.btn.accent { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
+.btn.accent:hover { background: #0b5b71; box-shadow: var(--shadow-md); transform: translateY(-1px); }
+
+.hint { font-size: 12.5px; color: var(--color-text-muted); margin: 4px 0 14px; }
+/* v1.38.15: เตือนเมื่อเงินเดือนปัจจุบันหลุดเพดานกลุ่มงาน (คอลัมน์ "กลุ่มงาน" ในตารางพนักงาน) */
+.job-group-out-of-range { color: var(--color-danger); font-weight: 700; }
+/* v1.37.54: กล่องแนะนำ "ใครควรได้เพิ่มก่อน" แยกออกมาจาก .hint เดิม — ข้อความยาวขึ้นมากเมื่อมีหลายคน
+   ถ้ายัดรวมในประโยคเดียวกับ .hint จะกลายเป็นพารากราฟยาวบังพื้นที่ด้านล่าง (เช่น กล่องสรุปงบประมาณ)
+   จนแทบมองไม่เห็นอะไรเลย จึงแยกเป็น chip แถวเดียว บรรทัดสั้น อ่านง่ายกว่าประโยคยาว */
+.leftover-suggest-box {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  margin: 0 0 12px; font-size: 12.5px; color: var(--color-text-muted);
+}
+.leftover-suggest-box .label { margin-right: 2px; }
+.leftover-suggest-box .chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 999px;
+  background: #f0f4ff; border: 1px solid #d8e0fb; color: var(--color-text);
+  white-space: nowrap; font-size: 12px;
+}
+.leftover-suggest-box .chip .amt { color: var(--color-primary); font-weight: 600; }
+/* v1.37.56: ตารางเทียบผลของ T หลายค่า (โหมด "กำหนดเอง") — พับเก็บได้ ไม่ให้กินพื้นที่ตอนไม่ได้ใช้
+   ตามบทเรียนจาก v1.37.54 ที่กล่องคำแนะนำยาวเกินจนบัง UI ด้านล่าง */
+.t-sweep-box {
+  margin: 0 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: #fafbfc; overflow: hidden;
+}
+.t-sweep-box > summary {
+  cursor: pointer; padding: 8px 12px; font-size: 13px; font-weight: 600;
+  color: var(--color-text); user-select: none;
+}
+.t-sweep-box > summary:hover { background: #f0f4ff; }
+.t-sweep-content { padding: 4px 12px 12px; font-size: 12.5px; }
+.t-sweep-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.t-sweep-table th, .t-sweep-table td {
+  padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+.t-sweep-table th { font-weight: 600; color: var(--color-text-muted); font-size: 12px; }
+.t-sweep-table tbody tr { cursor: pointer; }
+.t-sweep-table tbody tr:hover { background: #f0f4ff; }
+.t-sweep-table tr.is-current { background: var(--color-primary-light); font-weight: 600; }
+.t-sweep-table .flag { color: var(--color-primary); font-size: 11.5px; font-weight: 600; }
+.t-sweep-note { color: var(--color-text-muted); margin: 6px 0 0; font-size: 12px; }
+/* v1.37.60: บรรทัดบอก "ส่วนต่าง" ที่ใช้จริงในกล่องสรุป — สีต่างกันระหว่างที่ผู้ใช้กำหนดเองกับที่ระบบ
+   เลือกให้อัตโนมัติ เพื่อให้เห็นทันทีว่าเลขนี้มีคนตัดสินใจหรือระบบเดาให้ */
+.floor-ratio-note {
+  grid-column: 1 / -1; margin-top: 8px; padding: 7px 10px; border-radius: var(--radius);
+  background: var(--color-primary-light); border: 1px solid #d8e0fb; font-size: 12.5px; color: var(--color-text);
+}
+.floor-ratio-note.is-auto { background: #fff8e6; border-color: #f5e2b8; }
+
+/* v1.37.42: กล่อง "รายละเอียดวิธีคิด" แบบพับเก็บได้ในแท็บหลักการคำนวณ — ใช้ <details>/<summary> ธรรมดา
+   ไม่ต้องพึ่ง JS เพิ่ม เปิด/ปิดได้เองโดย browser พร้อมสไตล์ให้เข้ากับธีมของแอป */
+.method-detail-box {
+  margin-top: 18px; border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: #fafbfc; overflow: hidden;
+}
+.method-detail-box summary {
+  cursor: pointer; padding: 14px 18px; font-weight: 700; color: var(--color-primary-dark);
+  list-style: none; user-select: none;
+}
+.method-detail-box summary::-webkit-details-marker { display: none; }
+.method-detail-box summary::before { content: "▸ "; }
+.method-detail-box[open] summary::before { content: "▾ "; }
+.method-detail-box summary:hover { background: var(--color-primary-light); }
+.method-detail-body { padding: 4px 20px 20px; }
+.method-detail-body h4 { margin: 20px 0 8px; font-size: 14.5px; color: var(--color-primary-dark); }
+.method-detail-body h4:first-child { margin-top: 4px; }
+.method-detail-body code {
+  background: #eef1f6; border: 1px solid var(--color-border); border-radius: 4px;
+  padding: 1px 6px; font-family: "SF Mono", Consolas, monospace; font-size: 12.5px;
+}
+
+
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13.5px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.data-table th, .data-table td {
+  border-bottom: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  padding: 8px 10px;
+  text-align: center;
+}
+.data-table th:last-child, .data-table td:last-child { border-right: none; }
+.data-table thead th { background: #f8fafc; font-weight: 700; color: var(--color-text-muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; }
+.sortable-th { cursor: pointer; user-select: none; position: relative; }
+.sortable-th:hover { background: #eef2f9; color: var(--color-text); }
+.sortable-th::after { content: "⇅"; opacity: .35; margin-left: 4px; font-size: 10px; }
+.sortable-th.sort-asc::after { content: "▲"; opacity: 1; color: var(--color-primary); }
+.sortable-th.sort-desc::after { content: "▼"; opacity: 1; color: var(--color-primary); }
+/* หัวคอลัมน์ที่รวมหลายค่าไว้ในช่องเดียว (เช่น Matrix: ชื่อ-สกุล/คะแนน/เงินเดือนเดิม) — แต่ละค่าย่อย
+   คลิกแยกเพื่อเรียงเฉพาะค่านั้นได้ ใช้สไตล์ inline แทน background บล็อกทั้งแถบ กันดูรกกลางประโยค */
+th span.sortable-th { display: inline-block; padding: 1px 3px; border-radius: 4px; text-transform: none; letter-spacing: normal; }
+th span.sortable-th:hover { background: #bae6fd; }
+.data-table tbody tr:hover { background: #f7f9fd; }
+.data-table td.editable { cursor: pointer; transition: background-color .12s; }
+.data-table td.editable:hover { background: #fff7d6; }
+.data-table td.left { text-align: left; }
+.data-table td.row-seq { color: var(--color-text-muted); font-weight: 600; width: 1%; white-space: nowrap; }
+.row-selected { background: #e7edfd !important; }
+
+.summary-box {
+  background: #f8fafc;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px 20px;
+}
+.summary-item { display: flex; flex-direction: column; gap: 4px; }
+.summary-item .summary-label { font-size: 12px; color: var(--color-text-muted); font-weight: 600; }
+.summary-item .summary-value { font-size: 19px; font-weight: 800; color: var(--color-primary); }
+.summary-box .reference-note-display { grid-column: 1 / -1; margin-top: 2px; }
+.summary-box.over-budget { background: #fef2f2; border-color: #fecaca; }
+.summary-box.over-budget .summary-item .summary-value { color: var(--color-danger); }
+/* v1.37.74: การ์ดเกินวงเงินรวมข้อความ "ต้องลดอย่างน้อย" เข้ากับ label เดียวแทนที่จะขึ้นเป็นการ์ดแยกที่
+   มีตัวเลขซ้ำกัน (แค่กลับเครื่องหมาย) — กว้างเต็มแถวเพื่อให้อ่านประโยคยาวได้ไม่ตกบรรทัดแปลก ๆ */
+.summary-item.over-budget-item { grid-column: 1 / -1; }
+.summary-item.over-budget-item .summary-label { font-size: 13px; }
+
+/* v1.37.74: กล่อง "ตั้งค่าเพิ่มเติมสำหรับวิธีที่เลือก" — รวมช่องที่เดิมกางแยกกันเรี่ยราดอยู่กลางแถวปุ่ม
+   หลัก (T/รูปแบบไล่ลด/ขั้นลดหลั่น/ส่วนต่าง/แบ่งวงเงินคงเหลือ) ให้เป็นกล่องเดียวมีกรอบและหัวข้อชัดเจน
+   แสดงเฉพาะตอนมีอย่างน้อย 1 ช่องที่เกี่ยวข้องกับวิธีที่กำลังเลือกอยู่ (ดู initCalcTab ใน app.js) */
+.custom-method-settings {
+  margin: 4px 0 12px; padding: 14px 16px 12px; border: 1px solid #d8e0fb; border-radius: var(--radius);
+  background: #f6f8ff;
+  /* v1.37.104: เลิกใช้ width:fit-content (v1.37.90) แล้ว — ตอนนี้ layout ข้างในเป็น CSS grid ที่ปรับ
+     จำนวนคอลัมน์ตามพื้นที่ว่างเองอยู่แล้ว (ดู .field-box-row) ให้กล่องกว้างเต็มพื้นที่ที่มีเสมอดูเป็น
+     ระเบียบกว่าการหดตามเนื้อหา โดยเฉพาะตอนอยู่ในคอลัมน์แคบอย่าง sidebar */
+  width: 100%; box-sizing: border-box;
+}
+.custom-method-settings-title {
+  font-size: 12.5px; font-weight: 700; color: var(--color-primary-dark); margin-bottom: 10px;
+  cursor: pointer; user-select: none;
+}
+.custom-method-settings-title:hover { color: var(--color-primary); }
+
+/* v1.37.74: รวม 3 กล่องข้อความเสริม (ขอบเขตบันทึก/ส่งออก, แนะนำคนที่ควรได้เพิ่มก่อน, ตารางเทียบ T) ที่
+   เดิมเรียงต่อกันหลวม ๆ กลางแถบเครื่องมือ ให้อยู่ในกรอบเดียวกันเพื่อให้เห็นว่าเป็น "ข้อมูลเสริม" ชุดเดียว
+   แยกจากปุ่มควบคุมหลักด้านบนและตัวเลขสรุปด้านล่างชัดเจนขึ้น ไม่ใช่พารากราฟลอยแทรกสลับกับปุ่ม */
+.calc-insights > .hint,
+.calc-insights > .leftover-suggest-box,
+.calc-insights > .t-sweep-box {
+  margin: 0 0 8px;
+}
+.calc-insights > *:last-child { margin-bottom: 0; }
+
+/* v1.37.74: พับคำแนะนำยาวท้ายหน้าเป็น details/summary แทนพารากราฟที่แสดงค้างตลอดเวลา ลดความยาวหน้าจอ
+   ตอนไม่ได้ต้องการอ่าน ตามแนวทางเดียวกับ .method-detail-box ที่ใช้อยู่แล้วในแท็บหลักการคำนวณ */
+.hint-collapsible {
+  margin: 4px 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: #fafbfc; overflow: hidden;
+}
+.hint-collapsible > summary {
+  cursor: pointer; padding: 10px 14px; font-size: 13px; font-weight: 600;
+  color: var(--color-text); user-select: none; list-style: none;
+}
+.hint-collapsible > summary::-webkit-details-marker { display: none; }
+.hint-collapsible > summary::before { content: "▸ "; }
+.hint-collapsible[open] > summary::before { content: "▾ "; }
+.hint-collapsible > summary:hover { background: #f0f4ff; }
+.hint-collapsible > .hint { margin: 0; padding: 0 14px 12px; }
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #1f2430;
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+  z-index: 999;
+  transition: opacity 0.2s;
+}
+.toast.error { background: var(--color-danger); }
+.toast.hidden { opacity: 0; pointer-events: none; }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,20,30,0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* v1.37.68: ต้องสูงกว่า #scenarioMatrix.is-fullscreen (1000) ไม่งั้นกล่องแก้ไขจะถูกตารางเต็มจอบัง */
+  z-index: 1100;
+}
+.modal.hidden { display: none; }
+.modal-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px 26px;
+  max-width: 360px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+.modal-box h3 { margin-top: 0; }
+.secondary-btn {
+  margin-top: 12px;
+  padding: 9px 18px;
+  border-radius: 7px;
+  border: 1px solid var(--color-border);
+  background: #f0f3f9;
+  cursor: pointer;
+  font-family: var(--font);
+  font-weight: 600;
+}
+
+.import-summary {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  margin-top: 10px;
+  line-height: 1.8;
+}
+.import-summary.has-error {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.import-summary ul { margin: 6px 0 0; padding-left: 20px; }
+.import-summary .warn-line { color: #b45309; }
+.import-summary .info-line { color: #1d4ed8; }
+
+/* v1.37.47: .hidden ต้อง "ชนะ" กฎ display อื่นเสมอไม่ว่า element นั้นจะอยู่ในบริบทไหน — ก่อนหน้านี้กฎ
+   ".form-row label, .form-grid label { display:flex }" (specificity 0,1,1) สูงกว่า ".hidden" เฉยๆ
+   (specificity 0,1,0) ทำให้ label ที่มี class="hidden" อยู่ใน .form-row/.form-grid (เช่น "% สูงสุด (T)
+   ที่กำหนดเอง" กับ "รูปแบบการไล่ลด") โชว์ค้างตลอดเวลาทุกวิธีคำนวณ ทั้งที่ตั้งใจให้โชว์เฉพาะตอนเลือก
+   วิธี "กำหนดเอง" เท่านั้น — เติม !important ให้ .hidden ชนะทุกกรณีแทน */
+.hidden { display: none !important; }
+.mapping-select { min-width: 220px; }
+
+.data-table td.editable.disabled-cell {
+  cursor: not-allowed;
+  background: #f3f4f6;
+  color: #9ca3af;
+}
+.data-table td.editable.disabled-cell:hover { background: #f3f4f6; }
+.eligible-checkbox { width: 16px; height: 16px; cursor: pointer; }
+
+.data-table tr.row-manual { background: #fef9e7; }
+.data-table tr.row-manual:hover { background: #fdf3d0; }
+.manual-tag {
+  display: inline-block;
+  font-size: 11px;
+  background: #fde68a;
+  color: #78350f;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+/* ===== แก้ % หรือ ฿ ===== */
+.edit-mode-toggle {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.edit-mode-toggle button {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border: 2px solid var(--color-border);
+  background: #f0f3f9;
+  color: var(--color-text);
+  cursor: pointer;
+  border-radius: 8px;
+  min-width: 90px;
+}
+.edit-mode-toggle button:hover { border-color: var(--color-primary); }
+.edit-mode-toggle button.active { background: var(--color-primary); color: #fff; border-color: var(--color-primary); box-shadow: var(--shadow-sm); }
+.pct-value, .amt-value { font-weight: 600; }
+.pct-edit-icon { font-size: 11px; margin-left: 3px; opacity: 0.7; }
+
+/* ===== Drag-and-drop zone (นำเข้า Excel) ===== */
+.drop-zone {
+  border: 2px dashed var(--color-border);
+  border-radius: 12px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  background: #fafbfd;
+  transition: border-color 0.15s, background 0.15s;
+  margin-bottom: 14px;
+}
+.drop-zone:hover { border-color: var(--color-primary); background: #f0f5ff; }
+.drop-zone.drag-over {
+  border-color: var(--color-primary);
+  background: #e7edfd;
+}
+.drop-zone.has-file {
+  border-style: solid;
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+.drop-zone-icon { font-size: 32px; margin-bottom: 6px; }
+.drop-zone-text { font-size: 14px; color: var(--color-text); }
+.drop-zone-sub { font-size: 12px; color: var(--color-text-muted); margin-top: 4px; }
+
+.revert-btn {
+  font-size: 11px;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid #94a3b8;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+}
+.revert-btn:hover { background: #f1f5f9; border-color: #64748b; }
+
+/* ===== Sticky toolbar: ปุ่ม/สรุปที่ต้องกดถี่ๆ ระหว่าง scroll ตารางยาวๆ ===== */
+.sticky-toolbar {
+  position: sticky;
+  top: var(--sticky-offset, 52px);
+  z-index: 90;
+  background: rgba(255,255,255,0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 12px 0 10px;
+  margin: -6px -24px 10px;
+  padding-left: 24px;
+  padding-right: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+.sticky-toolbar.is-stuck { box-shadow: var(--shadow-md); }
+
+/* ===== แท็บ "คำนวณเลื่อนค่าตอบแทน": กล่องตัวเลือกอยู่ฝั่งซ้าย เปิด/ซ่อนได้ ===== */
+.calc-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+}
+.calc-sidebar {
+  flex: 0 0 400px;
+  width: 400px;
+  min-width: 0;
+  position: sticky;
+  top: var(--sticky-offset, 52px);
+  max-height: calc(100vh - var(--sticky-offset, 52px) - 16px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin-right: 16px;
+  transition: flex-basis .18s ease, width .18s ease, opacity .15s ease, margin .18s ease;
+}
+.calc-sidebar.collapsed {
+  flex-basis: 0;
+  width: 0;
+  opacity: 0;
+  margin-right: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.calc-sidebar-card { position: relative; }
+/* ในไซด์บาร์ กล่องนี้ไม่ต้อง sticky/ไม่ต้องมีพื้นหลังเบลอซ้ำ เพราะทั้งไซด์บาร์ sticky อยู่แล้ว */
+.calc-sidebar .sticky-toolbar {
+  position: static;
+  top: auto;
+  margin: 0;
+  padding: 0;
+  border-bottom: none;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.calc-sidebar .sticky-toolbar.is-stuck { box-shadow: none; }
+.calc-sidebar-toggle {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  position: sticky;
+  top: var(--sticky-offset, 52px);
+  width: 22px;
+  height: 52px;
+  margin-right: 16px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-card);
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.calc-sidebar-toggle:hover { background: var(--color-primary-light); color: var(--color-primary); border-color: var(--color-primary); }
+.calc-main { flex: 1 1 auto; min-width: 0; }
+
+@media (max-width: 980px) {
+  .calc-layout { flex-direction: column; }
+  .calc-sidebar {
+    position: static;
+    width: 100%;
+    flex-basis: auto;
+    max-height: none;
+    overflow: visible;
+    margin-right: 0;
+    margin-bottom: 16px;
+  }
+  .calc-sidebar.collapsed { display: none; }
+  .calc-sidebar-toggle {
+    position: static;
+    width: 100%;
+    height: 34px;
+    margin-right: 0;
+    margin-bottom: 16px;
+  }
+}
+
+.pct-hint {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+/* ===== ตั้งค่าเฉพาะปีงบประมาณ - ทำให้เด่นขึ้น เพราะเป็นจุดที่ต้องอัปเดตเมื่อมีประกาศใหม่ ===== */
+.settings-highlight {
+  position: relative;
+  border: 2px solid #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 60px);
+}
+.settings-highlight-badge {
+  position: absolute;
+  top: -12px;
+  left: 20px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 12px;
+  border-radius: 999px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+}
+.reference-note-display {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-style: italic;
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border-left: 3px solid #94a3b8;
+  border-radius: 4px;
+}
+
+/* คอลัมน์ที่มาของ % (v1.17.0) — แสดงเบากว่าคอลัมน์ % สุดท้าย เพราะเป็นข้อมูลประกอบ */
+td.pct-base,
+td.pct-topup {
+  color: var(--muted, #667085);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+td.pct-topup {
+  font-style: italic;
+}
+/* v1.37.45: "% อ้างอิง (สมดุล)" ตอนใช้วิธี "กำหนดเอง" — เป็นแค่แนวทาง ไม่ใช่ค่าบังคับ ให้ดูแตกต่างจาก
+   ตัวเลขจริงชัดเจน (จาง+เอียง+มี label "(อ้างอิง)" กำกับ) กันสับสนว่าเป็นค่าที่ระบบ "ใช้จริง" แล้ว */
+.pct-reference { color: var(--color-text-muted); font-style: italic; }
+.pct-reference .hint { display: inline; margin: 0; font-size: 0.85em; }
+/* v1.37.32: คอลัมน์ "% สุดท้าย (ลงเอกสาร)" — ตรงกับเงินที่จ่ายจริงเป๊ะ (ตรงข้ามกับ pct-base/pct-topup
+   ด้านบนที่เป็นข้อมูลประกอบเบาๆ) เน้นให้เด่นเพราะเป็นเลขที่ผู้ใช้ต้องการเอาไปกรอกเอกสารจริง */
+td.pct-final {
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  background: var(--color-primary-light);
+  white-space: nowrap;
+}
+
+/* Fiscal-year settings list */
+.fy-year-list { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+.fy-year-item { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 14px; border:1px solid var(--color-border); border-radius:8px; background:#fff; }
+.fy-year-title { font-size:15px; font-weight:700; margin-bottom:4px; }
+.fy-status { display:inline-block; font-size:12.5px; font-weight:600; margin-right:8px; }
+.fy-status.ok { color:#15803d; }
+.fy-status.warn { color:#b45309; }
+.fy-create-row { margin-top:16px; padding:14px; border:1px dashed var(--color-border); border-radius:8px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.empty-state { padding:16px; border:1px dashed var(--color-border); border-radius:8px; text-align:center; color:var(--color-text-muted); }
+@media (max-width: 640px) { .fy-year-item { align-items:flex-start; flex-direction:column; } .fy-year-item .btn { width:100%; } }
+
+
+/* ปีงบประมาณปัจจุบันที่ใช้ร่วมกันทั้ง workflow */
+/* v1.37.88: รวมปุ่ม "ถัดไป" ของแต่ละขั้นตอนมาไว้จุดเดียวตรงนี้ (มุมขวาบนสุด คงที่ทุกหน้า แทนที่จะมีอยู่
+   ในแถบ "ขั้นตอนที่..." แยกของแต่ละแท็บซึ่งซ้ำซ้อนกับแถบนี้ที่อยู่ติดกัน) ย้าย "เปลี่ยนปี" มาจัดกลุ่ม
+   ร่วมกับป้ายปีที่กำลังทำทางซ้ายแทน เพื่อเปิดพื้นที่ขวาให้ปุ่มถัดไปแบบไดนามิก (ข้อความ/ปลายทางเปลี่ยน
+   ตามแท็บที่กำลังเปิดอยู่ ดู updateGlobalWorkflowNav() ใน app.js) */
+.active-fiscal-context {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:8px 24px; background:#eef4ff; border-bottom:1px solid #d7e3f8;
+  font-size:14px;
+}
+.active-fiscal-left { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+.active-fiscal-badge {
+  display:inline-block; margin-left:8px; padding:3px 9px; border-radius:999px;
+  background:#fff; border:1px solid #c8d7ef; font-weight:600;
+}
+.active-fiscal-select-wrap { display:flex; align-items:center; gap:8px; margin:0; }
+.active-fiscal-select-wrap select { min-width:150px; }
+#globalWorkflowNextBtn, #importConfirmBtn { flex-shrink:0; }
+/* v1.38.11: ห่อ select "กำลังดู" + ปุ่ม "ส่งออก Excel" ไว้ในกล่องเดียวกัน ให้ชิดกันจริง ๆ (แทนที่จะห่างกัน
+   คนละฝั่งของแถบตาม justify-content:space-between ของ .workflow-sticky-head) เพราะสองอย่างนี้ใช้
+   คู่กันเสมอ (เลือกแบบก่อน แล้วค่อยส่งออกแบบนั้น) */
+.calc-header-actions { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+@media (max-width:700px) {
+  .active-fiscal-context { flex-direction:column; align-items:flex-start; }
+  .active-fiscal-left { flex-direction:column; align-items:flex-start; width:100%; }
+  .active-fiscal-select-wrap { width:100%; }
+  .active-fiscal-select-wrap select { flex:1; }
+  #globalWorkflowNextBtn, #importConfirmBtn { width:100%; }
+}
+
+
+/* ===== Import full-data preview ===== */
+.import-preview-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; }
+.import-preview-toolbar .btn { white-space:nowrap; }
+.modal-open { overflow:hidden; }
+.modal-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(15,23,42,.48); }
+.modal-backdrop.hidden { display:none; }
+.modal-card { width:min(1200px, 96vw); max-height:90vh; background:#fff; border-radius:12px; box-shadow:0 20px 60px rgba(15,23,42,.25); overflow:hidden; }
+.modal-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:16px 20px; border-bottom:1px solid var(--color-border); }
+.modal-header h3 { margin:0 0 4px; }
+.modal-close { border:0; background:transparent; font-size:28px; line-height:1; cursor:pointer; color:#475569; padding:2px 6px; }
+.modal-body { padding:16px 20px 20px; }
+.table-scroll-large { max-height:72vh; overflow:auto; border:1px solid var(--color-border); border-radius:8px; }
+.table-scroll-large .data-table { margin:0; min-width:max-content; }
+.table-scroll-large thead th { position:sticky; top:0; z-index:2; background:#eef2f7; }
+@media (max-width:700px) { .import-preview-toolbar { align-items:flex-start; flex-direction:column; } .modal-backdrop { padding:8px; } .modal-card { width:100%; max-height:94vh; } .modal-body { padding:10px; } }
+
+/* Workflow: ปุ่มถัดไปอยู่ด้านบนและติดหัวจอระหว่างเลื่อนหน้า
+   v1.37.88: เดิมเป็นการ์ดลอย (กรอบ+เงา+bg เข้ม) ซึ่งพอวางถัดจากแถบ "ปีงบประมาณที่กำลังทำ" ที่มี
+   หน้าตาบาร์คล้ายกัน (label ซ้าย + ปุ่ม/ตัวเลือกขวา) เลยดูเหมือนบาร์ซ้ำซ้อนกัน 2 ชั้นติดกัน — ลดให้เป็น
+   แถบบางๆ ไม่มีกรอบ/เงา ใช้แค่เส้นคั่นด้านล่าง กลืนเป็นส่วนหัวของเนื้อหาแทนที่จะแข่งกับแถบด้านบน */
+.workflow-sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 14px;
+  padding: 10px 2px 12px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+.workflow-step-info { min-width: 0; }
+.workflow-step-title { font-weight: 800; color: var(--color-primary); font-size: 15px; }
+.workflow-step-sub { margin-top: 2px; color: var(--color-text-muted); font-size: 12.5px; }
+.workflow-step-sub strong { color: var(--color-primary-dark); }
+.workflow-next-btn {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+#calcExportBtn { flex-shrink: 0; white-space: nowrap; }
+/* ป้ายแจ้ง "มีอะไรจากการนำเข้าล่าสุดควรดู" — ใช้สี+จุดเป็นตัวบอก แทนการค้างเนื้อหาเต็มไว้บนหน้า
+   (ผู้ใช้ไม่อยากให้ค้างหน้านำเข้าเพื่อบังคับดูก่อนไปต่อ) กดแล้ว "กางดูรายละเอียดในหน้าเดียวกันนี้เลย"
+   ไม่สลับแท็บไปมา (ผู้ใช้ระบุตรงๆ ว่าไม่อยากให้เด้งไปมา) — สีน้ำเงิน = มีแต่ข้อความแจ้งให้รู้
+   (ระบบจัดการให้แล้ว), สีเหลืองส้ม = มีรายการที่ควรตัดสินใจ/ตรวจสอบจริง */
+/* v1.37.41: dropdown เลือกแบบคำนวณที่จะบันทึก/ส่งออก ตรงในแถบเครื่องมือเลย — เดิม (v1.37.40) เป็นแค่
+   ป้ายบอกอ่านอย่างเดียว ต้องเลื่อนลงไปกด "ดูรายละเอียด" ในตารางเปรียบเทียบข้างล่างถึงจะสลับได้ ถ้ามี
+   หลายแบบ (เช่น 4 แบบ) ไม่รู้จะเลือกจากตรงไหนง่ายๆ — เปลี่ยนเป็น select ให้เลือกสลับได้ตรงนี้เลย */
+/* v1.37.47: กลุ่มปุ่ม "หลังคำนวณ" (+เพิ่มแบบ/สลับแบบ/บันทึก/ส่งออก) แยกออกมาเป็นก้อนเดียว มี divider
+   บาง ๆ นำหน้า และทั้งก้อนถูกซ่อนไว้ (.hidden) จนกว่าจะกด "คำนวณ" ครั้งแรก — เดิมปุ่มเหล่านี้ลอยเรียง
+   ปนกับช่องตั้งค่าตลอดเวลา (บางปุ่ม disabled ค้างไว้เฉยๆ ก่อนมีผลคำนวณ) ทำให้แถบเครื่องมือดูรกและ
+   ผู้ใช้แยกไม่ออกว่าอันไหนคือ "ตั้งค่าก่อนคำนวณ" กับอันไหนคือ "ทำกับผลที่ได้แล้ว" */
+.calc-post-actions {
+  /* v1.37.103: เดิมกล่องนี้เคยรวม select เลือกแบบ + ปุ่ม "ส่งออก Excel" ไว้ด้วยกัน เลยมี margin-left:auto
+     กับ border-left คั่นไว้ให้ดูเป็นกลุ่มปุ่มลอยชิดขวา — พอ v1.37.100 ย้ายปุ่มส่งออกออกไปแล้ว เหลือแค่
+     select ตัวเดียวลอยเดี่ยว ๆ พร้อม divider ที่ไม่มีอะไรให้คั่นอีกต่อไป ดูเป็นชิ้นส่วนหลงเหลือ/ไม่เข้าที่
+     ตอน wrap ขึ้นบรรทัดใหม่ (จอแคบ) — เอา margin-left:auto/border-left ออก ให้ไหลต่อจากปุ่ม "คำนวณ"
+     ตามธรรมชาติแทน ไม่ถูกดันไปลอยขวาสุดเดี่ยว ๆ อีก */
+  display: flex; align-items: center; gap: 10px;
+}
+.active-scenario-select-wrap {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 12px; border-radius: 999px;
+  background: var(--color-primary-light); border: 1px solid var(--color-border);
+  /* v1.37.94: จำกัดความกว้างไม่ให้ select ขยายเกินตามชื่อแบบคำนวณที่ยาวขึ้น (มี T badge ต่อท้ายแล้ว) */
+  max-width: 260px;
+}
+.active-scenario-select-eye {
+  font-size: 12px; font-weight: 700; color: var(--color-primary-dark); flex-shrink: 0;
+  white-space: nowrap;
+}
+#activeScenarioSelect {
+  border: none; background: transparent; color: var(--color-primary-dark); font-weight: 700;
+  font-size: 13px; font-family: var(--font); cursor: pointer; padding: 2px 4px;
+  max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#activeScenarioSelect:focus { outline: 2px solid var(--color-primary); outline-offset: 1px; border-radius: 4px; }
+
+.import-notice-badge {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  margin: 10px 0 0; padding: 8px 14px; border-radius: 8px; border: 1px solid;
+  font-size: 12.5px; font-family: var(--font); cursor: pointer; text-align: left;
+  background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8;
+}
+.import-notice-badge:hover { background: #dbeafe; }
+.import-notice-badge.expanded { border-radius: 8px 8px 0 0; }
+.import-notice-badge.has-warning { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+.import-notice-badge.has-warning:hover { background: #fef3c7; }
+.import-notice-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: currentColor;
+}
+.import-notice-badge #importNoticeBadgeText { flex: 1; font-weight: 600; }
+.import-notice-link { text-decoration: underline; white-space: nowrap; }
+.import-notice-detail {
+  margin-top: -1px; padding: 10px 14px; border-radius: 0 0 8px 8px;
+  border: 1px solid #bfdbfe; border-top: none; background: #f8fafc; font-size: 12.5px;
+}
+.import-notice-detail.has-warning { border-color: #fde68a; }
+@media (max-width: 700px) {
+  .workflow-sticky-head {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .workflow-next-btn { width: 100%; }
+}
+
+
+/* ===== v1.27.0: อธิบายผลกระทบจากการปรับมือ ===== */
+/* v1.37.20: บีบ "ผลกระทบจากการปรับล่าสุด" ให้เหลือแถบบรรทัดเดียว ต่อท้ายกล่องสรุปด้านบนแทนที่จะเป็น
+   การ์ดแยกที่กินที่แนวตั้งเยอะ (ตารางผลลัพธ์สำคัญกว่า ควรอยู่ในสายตาโดยไม่ต้องเลื่อนเยอะ) */
+.summary-and-impact-wrap { margin-bottom: 14px; }
+.summary-and-impact-wrap .summary-box { border-radius: var(--radius) var(--radius) 0 0; margin-bottom: 0 !important; }
+.impact-box {
+  margin-top: -1px; padding: 7px 14px; border: 1px solid var(--color-border); border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius); background: #f8fafc; font-size: 12.5px;
+  color: var(--color-text-muted); line-height: 1.5; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.impact-box strong { color: var(--color-text); }
+@media (max-width: 700px) {
+  .impact-box { white-space: normal; }
+}
+
+.row-impact-up { box-shadow: inset 4px 0 0 #16a34a; }
+.row-impact-down { box-shadow: inset 4px 0 0 #dc2626; }
+.amount-impact { font-size: 10.5px; font-weight: 800; margin-top: 2px; }
+.amount-impact.up { color: #15803d; }
+.amount-impact.down { color: #b91c1c; }
+
+
+/* ===== v1.32.0: ปรับเงินรายบุคคลแบบ deterministic ไม่ auto-reallocate คนอื่น ===== */
+.manual-edit-modal-box {
+  width: min(760px, 94vw);
+  max-width: 760px !important;
+  padding: 0 !important;
+  overflow: hidden;
+  /* จำกัดความสูงรวม + เป็น flex column: header/ปุ่มยืนยันอยู่คงที่เสมอ ไม่ขยับตามเนื้อหาตรงกลาง
+     (เดิมกล่องเตือน ⚠/✓ โผล่ขึ้นมาแล้วดันปุ่ม "ใช้ค่าที่ปรับ" ให้ขยับตำแหน่ง กดพลาดได้ระหว่างพิมพ์) */
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+.manual-edit-scroll-area {
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.manual-edit-header {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+  padding:16px 20px; border-bottom:1px solid var(--color-border); background:#f8fafc;
+}
+.manual-edit-header h3 { margin:0 0 4px; }
+.manual-edit-employee-card {
+  margin:16px 20px 0; padding:14px 16px; border:1px solid #dbe3ef;
+  border-radius:10px; background:#fff;
+}
+.manual-edit-name { font-size:17px; font-weight:800; color:#0f172a; }
+.manual-edit-meta { margin-top:4px; color:#64748b; font-size:13px; }
+.manual-edit-mode-row {
+  display:flex; align-items:flex-end; gap:14px; padding:16px 20px 10px; flex-wrap:wrap;
+}
+.manual-edit-label { font-weight:700; color:#334155; padding-bottom:10px; }
+.manual-edit-input-wrap { flex:1; min-width:240px; }
+.manual-edit-input-wrap span { display:block; margin-bottom:5px; font-size:12px; color:#64748b; }
+.manual-edit-input-wrap input { width:100%; font-size:20px; font-weight:700; padding:10px 12px; box-sizing:border-box; }
+.manual-edit-preview { margin:4px 20px 0; padding:12px; border:1px solid #dbe3ef; border-radius:10px; background:#f8fafc; }
+.manual-preview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.manual-preview-grid > div { display:flex; justify-content:space-between; gap:12px; padding:9px 10px; border:1px solid #e2e8f0; border-radius:7px; background:#fff; }
+.manual-preview-grid span { color:#64748b; }
+.manual-preview-grid strong { text-align:right; }
+.manual-preview-grid .up { color:#15803d; }
+.manual-preview-grid .down { color:#b91c1c; }
+.manual-preview-grid .same { color:#475569; }
+.manual-preview-grid .danger { color:#b91c1c; }
+.manual-preview-grid .ok { color:#166534; }
+.manual-preview-invalid { color:#b91c1c; font-weight:700; padding:6px; }
+/* v1.38.14: กันปัญหา "คำเตือนเด้งแล้วทำให้ตำแหน่งอื่นในกล่องขยับ" — ก่อนหน้านี้ min-height:20px รองรับ
+   ได้แค่คำเตือน 1 บรรทัด แต่โค้ดจริง (renderManualEditPreview) โชว์ได้พร้อมกันสูงสุด 2 บรรทัด (เช่น
+   "เกินเพดานรายบุคคล" + "เกินวงเงิน" พร้อมกัน) พอคำเตือนสลับจาก 0/1 เป็น 2 บรรทัด ความสูงกล่องเปลี่ยน
+   กะทันหัน ดันปุ่ม "ยกเลิก/ใช้ค่าที่ปรับ" ด้านล่างขยับตำแหน่งไปด้วย — ตั้ง min-height ให้พอสำหรับ 2
+   บรรทัดเสมอ (คำนวณคร่าวๆ จาก padding+line-height ของ .manual-warning-* แต่ละกล่อง) ไม่ว่าจะมี
+   คำเตือนกี่บรรทัดจริง ความสูงรวมของโซนนี้จะไม่เปลี่ยนอีก ปุ่มด้านล่างจึงอยู่นิ่งตลอด */
+.manual-edit-warning { margin:10px 20px 0; min-height:82px; }
+.manual-warning-danger, .manual-warning-info { padding:8px 10px; border-radius:7px; margin-top:5px; }
+.manual-warning-danger { color:#991b1b; background:#fef2f2; border:1px solid #fecaca; font-weight:700; }
+.manual-warning-info { color:#475569; background:#fff; border:1px solid #e2e8f0; }
+.manual-edit-actions { display:flex; justify-content:flex-end; gap:8px; padding:14px 20px 18px; margin-top:4px; flex:0 0 auto; }
+@media (max-width:700px) {
+  .manual-edit-mode-row { align-items:stretch; flex-direction:column; gap:8px; }
+  .manual-edit-label { padding-bottom:0; }
+  .manual-edit-input-wrap { min-width:0; }
+  .manual-preview-grid { grid-template-columns:1fr; }
+  .manual-edit-actions { flex-direction:column-reverse; }
+  .manual-edit-actions .btn { width:100%; }
+}
+
+
+.import-replace-hint {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  line-height: 1.55;
+}
+
+/* ===== Decision-first Salary Adjustment Matrix ===== */
+.scenario-overview{margin:14px 0 18px}.scenario-overview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px}.scenario-overview-head h3{margin:0 0 4px}
+.scenario-budget-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 10px;background:#f8fafc;border:1px solid var(--color-border);border-bottom:0;border-radius:10px 10px 0 0}.scenario-budget-table-wrap{overflow-x:auto}.scenario-budget-table{margin-bottom:16px}.scenario-budget-table tbody tr.scenario-row-active{background:#eff6ff}.scenario-best-cell{background:#ecfdf5!important;font-weight:800}.scenario-status{font-weight:700;white-space:nowrap}.scenario-status.ok{color:#166534}.scenario-status.danger{color:#b91c1c}
+.btn.small { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+.scenario-row-actions { display: flex; gap: 6px; justify-content: center; white-space: nowrap; }
+.scenario-matrix-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 8px}.scenario-matrix-wrap{overflow:auto;border:1px solid var(--color-border);border-radius:10px;max-height:62vh}.scenario-matrix-table{min-width:760px;margin:0;border:0}.scenario-matrix-table th{position:sticky;top:0;z-index:2}.scenario-matrix-table .scenario-posno-head{position:sticky;left:0;z-index:5;min-width:70px;background:#f0f3f9}.scenario-matrix-table .scenario-posno{position:sticky;left:0;z-index:2;min-width:70px;background:#fff;font-weight:700;color:var(--color-text-muted)}.scenario-matrix-table .scenario-employee-head{position:sticky;left:70px;z-index:4;min-width:230px;background:#f0f3f9}.scenario-matrix-table .scenario-employee{position:sticky;left:70px;z-index:1;min-width:230px;background:#fff}.scenario-matrix-scenario{min-width:180px}.scenario-matrix-scenario span{font-size:11px;font-weight:400;color:var(--color-text-muted)}.scenario-matrix-cell{cursor:pointer;vertical-align:middle;min-width:180px;transition:background .12s,box-shadow .12s}.scenario-matrix-cell:hover{background:#fff7d6!important;box-shadow:inset 0 0 0 2px var(--color-primary)}.scenario-cell-pct{font-size:16px;font-weight:800}.scenario-cell-amount{margin-top:3px;font-weight:700}.scenario-cell-after{margin-top:3px;color:#475569;font-size:12px}.scenario-matrix-cell.muted{color:#94a3b8;cursor:default}
+.scenario-detail{margin:14px 0 12px}.scenario-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px;padding:14px 16px;border:1px solid var(--color-border);border-radius:10px;background:#f8fafc}.scenario-detail-head h3{margin:10px 0 3px}.scenario-detail-table-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 8px}
+@media(max-width:700px){.scenario-budget-head,.scenario-matrix-head,.scenario-detail-head{flex-direction:column;align-items:stretch}.scenario-matrix-wrap{max-height:58vh}}
+
+/* v1.37.73: refactor เป็นครั้งที่สาม — คราวนี้ใช้ Fullscreen API จริงของเบราว์เซอร์แทนการจำลอง
+   ด้วย position:fixed เอง (ดูเหตุผลเต็มใน app.js ตรง enterMatrixFullscreen()) เบราว์เซอร์ซ่อนทุกอย่าง
+   นอก element ที่ fullscreen ให้เองอัตโนมัติ จึงไม่ต้องมี selector ไล่ซ่อนแบบเดิมอีกเลย — ลด CSS ที่
+   เปราะบางลงไปทั้งชุด #calcPopoutScope ยังเป็น element เดียวกับที่ห่อ 3 ส่วน (เปรียบเทียบ/รายละเอียด/
+   ตารางรายบุคคล) ไว้ตั้งแต่ v1.37.72 แค่เปลี่ยนวิธี "ทำให้มันเต็มจอ" เท่านั้น */
+#calcPopoutScope:fullscreen{
+  width:100%;height:100%;overflow:auto;background:var(--color-bg,#fff);
+  padding:16px 20px 20px;box-sizing:border-box}
+#calcPopoutScope:-webkit-full-screen{
+  width:100%;height:100%;overflow:auto;background:var(--color-bg,#fff);
+  padding:16px 20px 20px;box-sizing:border-box}
+body.matrix-fullscreen-open #scenarioMatrix .scenario-matrix-head{margin-top:0}
+body.matrix-fullscreen-open #scenarioMatrix .scenario-matrix-wrap{max-height:none}
+body.matrix-fullscreen-open{overflow:hidden}
+.matrix-expand-btn{flex-shrink:0}
+.fullscreen-exit-btn{flex-shrink:0;margin-left:8px}
+
+/* v1.37.75: การ์ดเลือก "วิธีแบ่ง %" แบบมีสีประจำตัว — เดิมเป็น <select> เดียวที่ตัวเลือกทั้ง 5 เป็น
+   ข้อความยาวเรียงกันเฉย ๆ ไม่มีจุดสังเกตทางสายตา ผู้ใช้ใหม่มองเห็นเป็น "ตัวเลือกเหมือนกันหมด" แล้วไม่
+   อ่าน สลับมาเป็นการ์ดสีต่างกันต่อวิธี ให้จำได้จากสี/ตำแหน่งโดยไม่ต้องอ่านคำอธิบายทุกครั้ง select เดิม
+   ยังอยู่ใน DOM (ซ่อนด้วย .visually-hidden) เพื่อให้ logic เดิมใน app.js ที่อ่าน #calcMethod .value
+   ทำงานได้ตามปกติทั้งหมดโดยไม่ต้องแก้โค้ดคำนวณ */
+.visually-hidden{
+  position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+.method-card-group-label{
+  font-size:12.5px;color:var(--color-text-muted);display:flex;align-items:center;gap:6px;
+  margin:2px 0 6px;
+}
+.method-card-group{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:2px;
+}
+.method-card{
+  position:relative;border:1px solid var(--color-border);border-radius:10px;background:#fff;
+  padding:10px 12px 9px 16px;cursor:pointer;transition:border-color .12s,background .12s,box-shadow .12s;
+}
+.method-card::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:10px 0 0 10px;
+  background:var(--accent,#94a3b8);
+}
+.method-card:hover{border-color:var(--accent,#94a3b8);}
+.method-card:focus-visible{outline:2px solid var(--accent,var(--color-primary));outline-offset:2px;}
+.method-card.selected{
+  border-color:var(--accent,var(--color-primary));background:var(--accent-bg,#f8fafc);
+  box-shadow:0 0 0 1px var(--accent,var(--color-primary));
+}
+.method-card-name{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px;}
+.method-card-desc{font-size:11.5px;color:var(--color-text-muted);margin-top:3px;line-height:1.45;}
+.method-card-badge{
+  font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:#10b981;color:#fff;
+}
+.method-card--rank{--accent:#64748b;--accent-bg:#f1f5f9;}
+.method-card--proportional{--accent:#7c3aed;--accent-bg:#f5f3ff;}
+.method-card--tier{--accent:#ea580c;--accent-bg:#fff7ed;}
+.method-card--balanced{--accent:#10b981;--accent-bg:#ecfdf5;}
+.method-card--custom{--accent:#334155;--accent-bg:#f8fafc;}
+
+/* v1.37.75: กล่อง label+input ในแถวเดียวกัน (เช่นในกล่อง "ตั้งค่าเพิ่มเติม") เดิมมี gap เท่ากันหมด
+   ทั้งระหว่าง label-input ในคู่เดียวกัน (4px) และระหว่างคู่ถัดไป (12px จาก .form-row) — ต่างกันน้อย
+   เกินกว่าจะแยกกลุ่มด้วยตา โดยเฉพาะตอนกล่องแคบจนตัดบรรทัด ทำให้ดูเป็นกล่องรัว ๆ ติดกันไม่รู้ว่า label
+   ไหนคู่กับ input ไหน .field-box ใส่กรอบรอบคู่ label+input ให้เห็นเป็น "หน่วยเดียวกัน" ชัดเจน และ
+   .field-box-row ขยาย gap ระหว่างกล่องให้มากกว่า gap label-input ภายในกล่องเดียวกัน */
+.field-box-row{
+  /* v1.37.104: เปลี่ยนจาก flex-wrap เป็น CSS grid — ปรับจำนวนคอลัมน์ตามพื้นที่ว่างอัตโนมัติ (2 คอลัมน์
+     เมื่อมีที่พอ, 1 คอลัมน์เมื่อแคบอย่างใน sidebar) แถวสูงเท่ากันในตัวเองอยู่แล้วโดย grid (ไม่ต้องใช้
+     align-items:stretch แบบ flex เดิม) ให้ลำดับช่องเป็นธรรมชาติ: T → รูปแบบไล่ลด → ส่วนต่าง →
+     แบ่งวงเงินคงเหลือ (ลำดับความสำคัญจากค่าหลักไปค่าเสริม ตรงกับลำดับที่ผู้ใช้ต้องตัดสินใจจริง) */
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px;
+}
+.field-box{
+  border:1px solid var(--color-border);border-radius:8px;background:#fff;
+  padding:10px 12px 11px; display:flex; flex-direction:column; gap:6px;
+}
+.field-box .info-icon{margin-left:4px;}
+.field-box-label{
+  display:flex;align-items:flex-start;gap:4px;line-height:1.4;
+}
+.field-box-label .info-icon{margin-top:1px;}
+
+/* v1.37.75: ไอคอน ⓘ แทน title="" ยาว ๆ เดิมที่ต้อง hover ถึงเห็น (ใช้ไม่ได้บนมือถือ) — กด/แตะแล้วค่อย
+   โผล่เป็น popover สั้น ๆ ใกล้จุดนั้น ตัว label หลักจึงเหลือแค่ชื่อช่องสั้น ๆ ดูโล่งขึ้น */
+.info-icon{
+  display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;
+  border-radius:50%;background:#e2e8f0;color:var(--color-text-muted);font-size:10.5px;font-style:normal;
+  cursor:pointer;flex-shrink:0;line-height:1;
+}
+.info-icon:hover,.info-icon:focus-visible{background:var(--color-primary-light);color:var(--color-primary-dark);outline:none;}
+.info-popover{
+  position:fixed;max-width:280px;background:#1e293b;color:#f1f5f9;font-size:12px;line-height:1.6;
+  padding:10px 12px;border-radius:8px;box-shadow:var(--shadow-md);z-index:200;
+}
+.info-popover.hidden{display:none;}
+
+.field-live-example{
+  font-size:11px;color:var(--color-primary-dark);margin-top:2px;min-height:14px;display:block;
+}
+
+/* v1.37.78: ฟอร์ม "ข้อมูลพนักงาน" เหลือแค่ดู+ลบ ทุกช่อง readonly/disabled — ใส่พื้นหลังเทาอ่อนให้เห็น
+   ชัดเจนตั้งแต่แรกว่าพิมพ์ไม่ได้ (ไม่ต้องลองกดแล้วงงว่าทำไมพิมพ์ไม่เข้า) */
+#empForm input[readonly]{background:#f1f5f9;color:var(--color-text-muted);cursor:default;}
+#empForm select[disabled]{background:#f1f5f9;color:var(--color-text-muted);cursor:default;opacity:1;}
+
+/* v1.37.79: กล่อง "ข้อมูลพนักงาน" ถูกตัดออก เหลือแค่ตารางเดียว — ปุ่มลบย้ายมาไว้ต่อแถวแทน ใช้ขนาดเล็ก
+   ไม่ให้แถวสูงเกินไป */
+.btn-sm{padding:5px 10px;font-size:12.5px;}
+
+/* v1.39.0: แถบขั้นตอน 1→4 ให้คนใช้ครั้งแรกรู้ว่าต้องทำอะไรต่อ */
+.workflow-steps{list-style:none;margin:0;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;
+  background:#fff;border-bottom:1px solid #e2e8f0;}
+.workflow-steps li{display:flex;align-items:center;}
+.workflow-steps li+li::before{content:"";width:18px;height:2px;background:#cbd5e1;margin:0 6px;}
+.wf-step{font:inherit;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;min-height:40px;border-radius:999px;
+  border:1px solid #e2e8f0;background:#f1f5f9;color:#475569;cursor:pointer;}
+.wf-step:hover{border-color:#94a3b8;}
+.wf-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;
+  background:#fff;border:1px solid #cbd5e1;font-weight:700;font-size:13px;}
+.wf-step.is-done{background:#e8f5ee;border-color:#b9e0c9;color:#17663a;}
+.wf-step.is-done .wf-num{background:#17663a;border-color:#17663a;color:#fff;font-size:0;}
+.wf-step.is-done .wf-num::after{content:"✓";font-size:14px;}
+.wf-step.is-current{background:var(--color-primary);border-color:var(--color-primary);color:#fff;font-weight:600;}
+.wf-step.is-current .wf-num{color:var(--color-primary);border-color:#fff;}
+.wf-step.is-current.is-done .wf-num{background:#fff;color:var(--color-primary);font-size:13px;}
+.wf-step.is-current.is-done .wf-num::after{content:none;}
+.wf-hint{font-size:13px;color:#475569;margin-left:8px;}
+
+/* ตัวเลือกขั้นสูงของหน้าคำนวณ: ซ่อนไว้ก่อน */
+.calc-advanced{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff;}
+.calc-advanced>summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:32px;list-style:none;}
+.calc-advanced>summary::-webkit-details-marker{display:none;}
+.calc-advanced-title::before{content:"▸ ";color:#64748b;}
+.calc-advanced[open] .calc-advanced-title::before{content:"▾ ";}
+.calc-advanced-title{font-weight:600;}
+.calc-advanced-current{font-size:13px;color:#475569;}
+#calcRunBtn{font-size:16px;padding:12px 20px;width:100%;}
+
+/* ผลตรวจเกณฑ์ + ปุ่มแจกส่วนที่เหลือ ในกล่องสรุป */
+.calc-verdict{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:8px;
+  background:#e8f5ee;color:#17663a;border:1px solid #b9e0c9;}
+.calc-verdict strong{font-size:15px;}
+.calc-verdict span{font-size:13px;line-height:1.5;}
+.calc-verdict.is-bad{background:#fdecec;color:#a61b1b;border-color:#f5c2c2;}
+.calc-fill-btn{grid-column:1/-1;}
+
+/* v1.40.0: หน้าตั้งค่า — เลือกปีทางเดียว, หน่วยต่อท้ายช่อง, แถบบันทึกค้างจอ, พื้นที่อันตรายแยก */
+.fy-pick-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 10px;}
+.fy-pick-label{font-weight:600;}
+#fySettingsYearPick{font:inherit;min-height:42px;padding:6px 10px;min-width:280px;}
+.fy-new-year-box{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.fy-new-year-box input{min-height:40px;width:170px;}
+.input-suffix-wrap{display:flex;align-items:stretch;margin-top:4px;}
+.input-suffix-wrap input{flex:1 1 auto;min-width:0;border-top-right-radius:0;border-bottom-right-radius:0;}
+.input-suffix{display:flex;align-items:center;padding:0 10px;font-size:13px;color:#475569;background:#f1f5f9;
+  border:1px solid #cbd5e1;border-left:0;border-radius:0 8px 8px 0;white-space:nowrap;}
+.input-full{width:100%;box-sizing:border-box;margin-top:4px;}
+.settings-details>summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none;}
+.settings-details>summary::-webkit-details-marker{display:none;}
+.settings-details-title{font-weight:700;font-size:17px;}
+.settings-details-title::before{content:"▸ ";color:#64748b;}
+.settings-details[open] .settings-details-title::before{content:"▾ ";}
+.settings-details[open]>summary{margin-bottom:10px;}
+.settings-savebar{position:sticky;bottom:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  padding:12px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 -4px 16px rgba(15,23,42,.08);}
+.settings-savebar-text{color:#475569;}
+.settings-savebar.is-dirty{border-color:#f59e0b;background:#fffbeb;}
+.settings-savebar.is-dirty .settings-savebar-text{color:#92400e;font-weight:600;}
+.danger-zone{border:1px solid #f5c2c2;}
+.danger-zone h2{color:#a61b1b;}
+
+/* [v1.42.0] ยอดสะสม */
+.carry-options { margin: 10px 0 4px; }
+.carry-badge {
+  margin-top: 3px; font-size: 11.5px; line-height: 1.35; color: #7a4b00;
+  background: #fff4dc; border: 1px solid #f1d39a; border-radius: 6px; padding: 2px 6px;
+  display: inline-block; white-space: normal; text-align: left;
+}
+
+
+/* =====================================================================
+   [v1.43.0] ปรับตามแนวทาง ui-ux-pro-max (Accessibility / Interaction / Typography)
+   ===================================================================== */
+body { font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, .card h2 { color: var(--color-heading); }
+
+/* ตัวเลขในตารางเรียงหลักตรงกัน อ่าน/เทียบเงินง่ายขึ้น */
+table, .summary-value, .salary-after, .pct-final { font-variant-numeric: tabular-nums; }
+
+/* ทุกอย่างที่กดได้ต้องมีเคอร์เซอร์มือ + วงโฟกัสชัดเมื่อใช้คีย์บอร์ด (Tab) */
+button, select, summary, label[for], .tab-btn, [role="button"] { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  border-color: var(--color-primary) !important; box-shadow: var(--focus-ring);
+}
+
+/* เป้ากดขั้นต่ำ — ปุ่ม/ช่องกรอกเล็กเกินกดพลาดง่าย */
+button:not(.info-icon):not(.icon-btn), select, input[type="text"], input[type="number"],
+input[type="date"], input:not([type]) { min-height: 36px; }
+
+/* ตัวอักษรเล็กสุด 12px (เดิมมี 11px) */
+.hint, small, .muted { font-size: max(12px, 1em); }
+
+/* hover/transition สม่ำเสมอ 150-200ms */
+button, .tab-btn, select, input { transition: background-color .15s, border-color .15s, box-shadow .15s, color .15s; }
+
+/* เคารพการตั้งค่า "ลดการเคลื่อนไหว" ของเครื่อง */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ตัวเลือกยอดสะสม: เรียงเป็นกริด ไม่บีบข้อความจนขึ้นบรรทัดใหม่/ตัวเลือกถูกตัด */
+.carry-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.carry-options .field-box { margin: 0; min-width: 0; }
+.carry-options select { width: 100%; }
+.carry-badge { display: inline-flex; align-items: center; gap: 4px; }
+.carry-badge svg { flex: none; }
+/* หัว Matrix: ชื่อไม่ควรถูกบีบจนตัดเป็น 3 บรรทัด */
+.scenario-matrix-head > strong { white-space: nowrap; flex: none; }
+
+/* [v1.43.1] ไอคอนเส้นแทนอีโมจิ — ขนาดเท่าตัวอักษร สีตามข้อความ */
+.ico { width: 1.05em; height: 1.05em; vertical-align: -0.17em; flex: none; display: inline-block; }
+.drop-zone-icon .ico { width: 40px; height: 40px; color: var(--color-primary); }
+.summary-overview-note { grid-column: 1 / -1; }
+.summary-overview-note .hint { margin: 4px 0 0; }
+
+/* [v1.44.0] เครื่องมือหน้าสั่งนำเข้า */
+.import-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 14px; }
+.import-tools a.btn { text-decoration: none; display: inline-flex; align-items: center; min-height: 36px; box-sizing: border-box; }
+.import-carry-policy { font-size: 13px; color: var(--color-text-muted); display: inline-flex; align-items: center; gap: 6px; }
+
+/* =====================================================================
+   [v1.45.0] กล่องคำนวณด้านซ้าย: ปักหมุด / เอาเมาส์ชี้เพื่อเปิด
+   ===================================================================== */
+.calc-sidebar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.calc-sidebar-head h2 { margin-bottom: 12px; }
+.calc-pin-btn {
+  flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-card);
+  color: var(--color-text-muted); padding: 0;
+}
+.calc-pin-btn:hover { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-primary-light); }
+.calc-pin-btn.is-pinned { color: #fff; background: var(--color-primary); border-color: var(--color-primary); }
+.calc-pin-btn.is-pinned .ico { transform: rotate(0deg); }
+.calc-pin-btn:not(.is-pinned) .ico { transform: rotate(45deg); }
+
+/* ซ่อนอยู่: แถบเปิดเป็นแท่งสูงมีคำว่า "คำนวณ" ให้เห็นชัดว่าเอาเมาส์ไปชี้ได้ */
+.calc-sidebar-toggle { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.calc-rail-label { display: none; writing-mode: vertical-rl; font-size: 13px; font-weight: 600; letter-spacing: .5px; }
+.calc-sidebar.collapsed + .calc-sidebar-toggle { width: 30px; height: 160px; color: var(--color-primary); border-color: #bae6fd; background: var(--color-primary-light); }
+.calc-sidebar.collapsed + .calc-sidebar-toggle .calc-rail-label { display: block; }
+
+/* เปิดชั่วคราว (peek): ลอยทับเนื้อหา ไม่ดันตารางให้ขยับ */
+.calc-sidebar.collapsed.peek {
+  position: fixed; left: 24px; top: var(--peek-top, 96px); z-index: 1000;
+  width: 400px; max-height: calc(100vh - var(--peek-top, 96px) - 12px);
+  opacity: 1; pointer-events: auto; overflow-y: auto;
+  box-shadow: 0 20px 40px -12px rgb(15 23 42 / .35); border-radius: var(--radius);
+  animation: calcPeekIn .16s ease-out;
+}
+@keyframes calcPeekIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+
+/* ตัวเลือกยอดสะสมในกล่องแคบ: เรียงทีละแถว เต็มความกว้าง ข้อความไม่ถูกตัด */
+.calc-sidebar .carry-options { grid-template-columns: 1fr; gap: 8px; }
+.calc-sidebar .carry-options .field-box-label { white-space: normal; line-height: 1.35; }
+.calc-sidebar .carry-options select { text-overflow: ellipsis; }
+
+/* [v1.45.1] จำตัวเลือกการคำนวณ */
+.calc-prefs-note { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12.5px; color: var(--color-text-muted); background: var(--color-bg); border: 1px dashed var(--color-border);
+  border-radius: 8px; padding: 6px 8px; margin: 0 0 10px; }
+.calc-prefs-note .btn { flex: none; }
+/* [v1.45.2] หัวกล่องคำนวณ (ชื่อ + ปุ่มหมุด) ติดอยู่บนสุดเสมอ แม้เลื่อนเนื้อหาในกล่องลงไป */
+.calc-sidebar-head {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--color-card);
+  margin: -22px -24px 8px; padding: 18px 24px 4px; border-radius: 16px 16px 0 0;
+  border-bottom: 1px solid transparent;
+}
+.calc-sidebar-head.is-stuck { border-bottom-color: var(--color-border); box-shadow: 0 4px 8px -6px rgb(15 23 42 / .2); }
+/* [v1.45.2] หน้าคำนวณ: ระยะขอบล่างของหน้า (60px) ทำให้เลื่อนลงสุดแล้วกล่องคำนวณที่ sticky ถูกดันขึ้นไปซ่อน
+   ใต้แถบแท็บ (หัวกล่อง/ปุ่มหมุดกดไม่ได้) — เหลือขอบล่างเท่าช่องว่างใต้กล่องพอดี */
+main:has(#tab-calc.active) { padding-bottom: 16px; }
+
+/* [v1.45.5] กล่องถามยอดสะสมไม่ตรง */
+.modal-box.carry-mismatch-card { max-width: 520px; width: calc(100% - 32px); text-align: left; }
+.carry-mismatch-list { max-height: 240px; overflow: auto; border: 1px solid var(--color-border); border-radius: 8px; margin: 10px 0 14px; }
+.carry-mismatch-list table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.carry-mismatch-list th, .carry-mismatch-list td { padding: 6px 10px; border-bottom: 1px solid var(--color-border); text-align: left; }
+.carry-mismatch-list td.num, .carry-mismatch-list th:not(:first-child) { text-align: right; }
+.carry-choice { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--color-border);
+  border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+.carry-choice:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-light); }
+.carry-choice input { margin-top: 4px; }
+.mismatch-section + .mismatch-section { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.mismatch-section h4 { margin: 8px 0 2px; font-size: 15px; }
+.carry-mismatch-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.pct-hint.capped-gap { color: #B45309; }
+
+/* [v1.47.0] ปุ่มอัปเดตโปรแกรม */
+.update-btn { margin-left: 8px; }
+.update-btn.has-update { background: #047857; color: #fff; border-color: #047857; }
+
+/* ที่เก็บข้อมูล / หน้าตั้งค่าครั้งแรก */
+.setup-modal { z-index: 2000; }
+.modal-box.setup-card { max-width: 640px; width: calc(100% - 32px); text-align: left; }
+.setup-card h2 { margin-top: 0; }
+.setup-path-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.setup-path-row input[type=text] { flex: 1; min-width: 0; }
+.setup-error { color: #b91c1c; font-weight: 600; }
+.storage-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#storagePath, #setupLegacyPath { word-break: break-all; }

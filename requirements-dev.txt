@@ -1,0 +1,6 @@
+# เครื่องมือสำหรับนักพัฒนา/CI เท่านั้น (ผู้ใช้ไม่ต้องติดตั้ง)
+-r requirements.txt
+httpx
+httpx2  # starlette รุ่นใหม่ใช้ httpx2 ใน TestClient
+vulture
+pip-audit

@@ -1,0 +1,26 @@
+# Guardrail: ทุก push / PR ต้องผ่านเทส + app.js ตรงกับ src + ไม่มีโค้ดตาย (vulture) + ไม่มีช่องโหว่ใน dependency
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: app.js ตรงกับ js/src (ห้ามแก้ app.js ตรง ๆ)
+        run: python tools/build_js.py --check
+      - name: เทสทั้งหมด
+        run: python tests/run_all.py
+      - name: โค้ดตาย (vulture) — ถ้าเป็น false positive ให้เพิ่มใน tools/vulture_whitelist.py
+        run: vulture app main.py tools --min-confidence 61
+      - name: ช่องโหว่ใน dependency
+        run: pip-audit -r requirements.txt

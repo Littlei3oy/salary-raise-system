@@ -1,0 +1,105 @@
+# สร้าง salary-raise-system.exe บน Windows ให้อัตโนมัติ (สำหรับเครื่องที่ไม่มี Python)
+# - ทุกครั้งที่ push ขึ้น main ที่เลขเวอร์ชันเปลี่ยน: สร้าง GitHub Release ชื่อ vX.Y.Z แนบไฟล์ .exe + .zip
+# - กดสั่งเองได้ที่แท็บ Actions > Build exe > Run workflow
+name: Build exe
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/version.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      # Windows ใช้ cp1252 เป็นค่าเริ่มต้น — print ภาษาไทยแล้วพัง ต้องบังคับ UTF-8 ทุกขั้น
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path app/version.py -Pattern 'APP_VERSION = "(.+)"').Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt pyinstaller
+
+      - name: Build JS bundle
+        run: python tools/build_js.py
+
+      - name: Tests
+        run: python tests/run_all.py
+
+      - name: Build exe
+        run: >
+          pyinstaller --onefile --name salary-raise-system --icon assets\icon.ico
+          --add-data "app\web\static;app\web\static"
+          --hidden-import uvicorn.logging --hidden-import uvicorn.loops --hidden-import uvicorn.loops.auto
+          --hidden-import uvicorn.protocols --hidden-import uvicorn.protocols.http
+          --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.protocols.websockets
+          --hidden-import uvicorn.protocols.websockets.auto --hidden-import uvicorn.lifespan
+          --hidden-import uvicorn.lifespan.on --hidden-import tkinter --hidden-import tkinter.filedialog
+          main.py
+
+      - name: Smoke test exe
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\salary-raise-system.exe -ArgumentList "--no-browser","--no-watchdog","--port","8799" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-RestMethod http://127.0.0.1:8799/api/version; if ($r.version -eq "${{ steps.ver.outputs.version }}") { $ok = $true; break } } catch {}
+          }
+          Stop-Process -Id $p.Id -Force
+          if (-not $ok) { throw "exe did not start" }
+
+      - name: Installer (setup.exe)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}".TrimStart("v")
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: salary-raise-system-${{ steps.ver.outputs.version }}
+          path: |
+            dist/salary-raise-system.exe
+            dist/salary-raise-system-setup.exe
+
+      - name: Release notes (จาก CHANGELOG ของเวอร์ชันนี้)
+        shell: pwsh
+        run: |
+          $lines = Get-Content CHANGELOG.md -Encoding utf8
+          $start = ($lines | Select-String -Pattern '^## ' | Select-Object -First 1).LineNumber
+          $next = ($lines | Select-String -Pattern '^## ' | Select-Object -Skip 1 -First 1).LineNumber
+          $body = $lines[$start..($next - 2)] -join "`n"
+          "ติดตั้งครั้งแรก: ดาวน์โหลด **salary-raise-system-setup.exe** แล้วดับเบิลคลิก`n`n$body" | Out-File release-notes.md -Encoding utf8
+
+      # ปุ่มอัปเดตใน .exe อ่าน Releases ล่าสุดของ repo นี้ (public)
+      - name: Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          gh release view $v 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $v dist\salary-raise-system.exe dist\salary-raise-system-setup.exe --clobber
+          } else {
+            gh release create $v dist\salary-raise-system-setup.exe dist\salary-raise-system.exe --title $v --notes-file release-notes.md
+          }

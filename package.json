@@ -1,0 +1,8 @@
+{
+  "name": "salary-raise-system-frontend-tests",
+  "private": true,
+  "description": "Dev-only: jsdom drives the real app.js (via test_frontend_jsdom.js) against a real running server to test scenario management and edit-cell behavior end-to-end. Not required to run the app itself - only for development testing.",
+  "devDependencies": {
+    "jsdom": "^29.1.1"
+  }
+}
