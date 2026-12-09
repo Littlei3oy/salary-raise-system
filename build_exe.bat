@@ -26,7 +26,7 @@ echo Building salary-raise-system.exe ...
 echo This can take a minute or two.
 echo.
 
-"%VENV_PY%" -m PyInstaller --onefile --noconsole --name salary-raise-system --icon assets\icon.ico ^
+"%VENV_PY%" -m PyInstaller --onefile --name salary-raise-system --icon assets\icon.ico ^
     --add-data "app\web\static;app\web\static" ^
     --hidden-import uvicorn.logging ^
     --hidden-import uvicorn.loops ^

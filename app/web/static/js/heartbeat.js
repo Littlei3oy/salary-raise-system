@@ -3,9 +3,11 @@
 // รู้ว่าเมื่อไหร่ไม่มี tab เปิดอยู่แล้วจะได้ปิดโปรแกรมเองได้
 (function () {
   const PING_INTERVAL_MS = 15000;
+  // แต่ละแท็บมี id ของตัวเอง — server นับแท็บที่เปิดอยู่ตาม id (reconnect ไม่นับซ้ำ)
+  const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) ;
   const RECONNECT_DELAY_MS = 1000;
   const MAX_RECONNECT_ATTEMPTS = 5;
-  const POLL_INTERVAL_MS = 15000;
+  const POLL_INTERVAL_MS = 5000;   // server ถือว่าแท็บหายถ้าไม่ได้ยิน 15 วิ
 
   let ws = null;
   let pingTimer = null;
@@ -35,7 +37,7 @@
 
   function wsUrl() {
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    return proto + "//" + location.host + "/ws/heartbeat";
+    return proto + "//" + location.host + "/ws/heartbeat?sid=" + encodeURIComponent(SID);
   }
 
   function connectWebSocket() {
@@ -77,7 +79,7 @@
     usingPolling = true;
     setInterval(async () => {
       try {
-        const res = await fetch("/api/heartbeat", { method: "POST" });
+        const res = await fetch("/api/heartbeat?sid=" + encodeURIComponent(SID), { method: "POST" });
         if (!res.ok) throw new Error("bad status " + res.status);
         pollFailCount = 0;
         hideModal();
@@ -101,6 +103,12 @@
       }, 300);
     });
   }
+
+  // ปิดแท็บ/ออกจากหน้า: บอก server ทันที ให้โปรแกรม (และหน้าต่าง cmd) ปิดตามได้เร็ว ไม่ต้องรอหมดเวลา
+  // pagehide ครอบคลุมกว่า beforeunload · F5 แท็บใหม่จะได้ id ใหม่ และ server รอ 8 วิก่อนปิด จึงไม่ดับ
+  window.addEventListener("pagehide", () => {
+    try { navigator.sendBeacon("/api/heartbeat/close?sid=" + encodeURIComponent(SID)); } catch (e) { /* ignore */ }
+  });
 
   document.addEventListener("DOMContentLoaded", () => {
     setupCloseButton();

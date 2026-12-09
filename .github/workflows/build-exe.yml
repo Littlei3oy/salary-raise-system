@@ -46,7 +46,7 @@ jobs:
 
       - name: Build exe
         run: >
-          pyinstaller --onefile --noconsole --name salary-raise-system --icon assets\icon.ico
+          pyinstaller --onefile --name salary-raise-system --icon assets\icon.ico
           --add-data "app\web\static;app\web\static"
           --hidden-import uvicorn.logging --hidden-import uvicorn.loops --hidden-import uvicorn.loops.auto
           --hidden-import uvicorn.protocols --hidden-import uvicorn.protocols.http

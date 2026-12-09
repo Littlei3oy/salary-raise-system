@@ -4,6 +4,9 @@ app/web/server.py
 FastAPI application factory: routes + heartbeat (ให้ main.py รู้ว่ายังมี tab เปิดอยู่หรือไม่) + static files
 """
 import time as _time
+
+# heartbeat.js ping ทุก 5 วิ — polling หาย 3 รอบ = ถือว่าแท็บนั้นไม่อยู่แล้ว
+HEARTBEAT_TTL_SECONDS = 15
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -39,10 +42,16 @@ def create_app() -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         return response
 
+    # ---------- แท็บยังเปิดอยู่ไหม (watchdog ใน main.py ใช้ปิดโปรแกรมเมื่อปิดแท็บสุดท้าย) ----------
+    from .sessions import SessionRegistry
+    app.state.sessions = SessionRegistry(ttl=HEARTBEAT_TTL_SECONDS)
+    app.state.request_shutdown = lambda: None   # main.py ผูกกับ uvicorn server.should_exit
+    app.state.shutdown_token = None             # main.py ตั้งค่า — None = ไม่รับคำสั่งปิดจากภายนอก
+
     @app.websocket("/ws/heartbeat")
-    async def ws_heartbeat(websocket: WebSocket):
+    async def ws_heartbeat(websocket: WebSocket, sid: str = "default"):
         await websocket.accept()
-        app.state.active_connections = getattr(app.state, "active_connections", 0) + 1
+        app.state.sessions.ws_open(sid)
         app.state.last_ping = _time.monotonic()
         try:
             while True:
@@ -51,17 +60,27 @@ def create_app() -> FastAPI:
         except WebSocketDisconnect:
             pass
         finally:
-            app.state.active_connections = max(0, getattr(app.state, "active_connections", 1) - 1)
+            app.state.sessions.ws_close(sid)
 
-    @app.post("/api/heartbeat")  # fallback กรณี WebSocket ใช้ไม่ได้ (proxy/extension บล็อก)
-    async def _heartbeat():
+    @app.post("/api/heartbeat")  # fallback กรณี WebSocket ถูกบล็อก (proxy/antivirus)
+    async def _heartbeat(sid: str = "default"):
         now = _time.monotonic()
         app.state.last_ping = now
-        # ต้องบันทึกแยกจาก last_ping เพราะ watchdog ใช้ค่านี้ตัดสินว่า "ยังมีคนเปิดหน้าอยู่"
-        # ถ้านับแค่ active_connections (WebSocket) อย่างเดียว เครื่องที่ WebSocket ถูกบล็อก
-        # จะ fallback มา polling ตรงนี้แล้วโดน watchdog ปิดโปรแกรมทิ้งภายในไม่กี่วินาที
-        # ทั้งที่ browser ยังเปิดหน้าอยู่จริง (อาการเหมือน "เปิดแล้วปิดเอง")
-        app.state.last_http_heartbeat = now
+        app.state.sessions.touch(sid, now)
+        return {"ok": True}
+
+    @app.post("/api/heartbeat/close")  # แท็บถูกปิด (pagehide + sendBeacon) — ไม่ต้องรอหมดเวลา
+    async def _heartbeat_close(sid: str = "default"):
+        app.state.sessions.close(sid)
+        return {"ok": True}
+
+    @app.post("/api/shutdown")
+    async def shutdown(request: Request):
+        """ให้โปรแกรมที่เปิดใหม่สั่งปิดตัวเก่าที่ค้างอยู่ — ต้องมี token จากไฟล์ instance ของเครื่องนี้"""
+        token = app.state.shutdown_token
+        if not token or request.headers.get("x-shutdown-token") != token:
+            raise HTTPException(403, "forbidden")
+        app.state.request_shutdown()
         return {"ok": True}
 
     # ---------- API routers ----------
@@ -86,15 +105,6 @@ def create_app() -> FastAPI:
         from app.version import APP_VERSION
         return {"version": APP_VERSION, "app": "salary-raise-system"}
 
-    @app.post("/api/shutdown")
-    async def shutdown(request: Request):
-        """ให้ตัวที่เปิดใหม่สั่งปิดตัวเก่าที่ค้างอยู่ได้ (รับเฉพาะจากเครื่องนี้)"""
-        if request.client and request.client.host not in ("127.0.0.1", "::1", "localhost", "testclient"):
-            raise HTTPException(403, "forbidden")
-        import os, threading, time
-        threading.Thread(target=lambda: (time.sleep(0.3), os._exit(0)), daemon=True).start()
-        return {"ok": True}
-
     # ---------- [v1.47.0] อัปเดตโปรแกรมจาก GitHub ----------
     @app.get("/api/update/check")
     def update_check():
@@ -113,7 +123,8 @@ def create_app() -> FastAPI:
         except updater.UpdateError as e:
             raise HTTPException(400, str(e))
         if result["updated"]:
-            updater.restart(getattr(app.state, "port", 8781), getattr(app.state, "host", "127.0.0.1"))
+            updater.restart(getattr(app.state, "port", 8781), getattr(app.state, "host", "127.0.0.1"),
+                            shutdown=app.state.request_shutdown)
         return {**result, "restarting": result["updated"]}
 
     @app.get("/favicon.ico")

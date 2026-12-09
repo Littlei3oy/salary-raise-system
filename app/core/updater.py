@@ -15,7 +15,6 @@ import shutil
 import subprocess
 import sys
 import threading
-import time
 import urllib.request
 from pathlib import Path
 
@@ -203,15 +202,16 @@ def _install_requirements_if_changed(req_before):
     return True
 
 
-def restart(port, host="127.0.0.1", delay=0.8):
-    """เปิดตัวใหม่ (--restart-wait รอให้พอร์ตว่างก่อน) แล้วปิดโปรเซสนี้"""
+def restart(port, host="127.0.0.1", shutdown=None):
+    """เปิดตัวใหม่ (--restart-wait รอให้พอร์ตว่างก่อน) แล้วปิดโปรเซสนี้ผ่าน shutdown()
+    (uvicorn should_exit — ไม่ใช้ os._exit/signal ตามมาตรฐาน §7.4.1)"""
     args = ["--no-browser", "--restart-wait", "--host", host, "--port", str(port)]
     cmd = [sys.executable, *args] if _frozen() else [sys.executable, str(app_base_dir() / "main.py"), *args]
-    flags = 0
-    if os.name == "nt":
-        flags = subprocess.CREATE_NEW_PROCESS_GROUP | getattr(subprocess, "DETACHED_PROCESS", 0)
+    # .exe: เปิดหน้าต่าง cmd ใหม่ให้ตัวใหม่ (ตัวเก่าจะปิดหน้าต่างของมันเอง)
+    flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0) if os.name == "nt" else 0
     subprocess.Popen(cmd, cwd=str(app_base_dir()), creationflags=flags, close_fds=True,
                      # PYINSTALLER_RESET_ENVIRONMENT: ให้ .exe ตัวใหม่แตกไฟล์ของตัวเอง ไม่ใช้โฟลเดอร์ชั่วคราวของตัวเก่า
                      env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8",
                           "PYINSTALLER_RESET_ENVIRONMENT": "1"})
-    threading.Thread(target=lambda: (time.sleep(delay), os._exit(0)), daemon=True).start()
+    if shutdown:
+        threading.Timer(0.8, shutdown).start()

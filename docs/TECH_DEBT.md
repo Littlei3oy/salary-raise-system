@@ -24,6 +24,18 @@
 | TD-018 | dependency ไม่ได้ล็อกเวอร์ชัน (`>=`) — .exe แต่ละรอบอาจได้ FastAPI/Starlette คนละรุ่น (เจอแล้ว: TestClient เปลี่ยนไปใช้ httpx2) | Build | 3 | S | requirements.txt | Open — ควรทำ lock file |
 | TD-011 | `app.js` (ไฟล์ที่สร้างอัตโนมัติ) อยู่ใน repo ต้องคอยให้ตรงกับ src | Process | 1 | S | tools/build_js.py | ยอมรับไว้ (exe ต้องใช้) — CI ตรวจให้แล้ว |
 
+### ช่องว่างจากมาตรฐาน local-webapp v2.3.0 (ทยอยทำ — ทำแล้ว: CMD หน้าสถานะ, single-instance + lock, watchdog/should_exit, exit code 0)
+
+| ID | รายการ | มาตรฐาน | Impact | Effort | สถานะ |
+|---|---|---|---|---|---|
+| TD-019 | ยังไม่ใช่ `src/` layout + `pyproject.toml` (version ยังซ้ำใน `app/version.py` + badge ใน `index.html`) | §2, §3.3 | 2 | M | Open |
+| TD-020 | ไม่มี lock file (uv.lock / requirements.lock.txt) — รวมกับ TD-018 | §3.1 | 3 | S | Open |
+| TD-021 | ไม่มี ruff / mypy / pre-commit / coverage ใน CI | §13-14 | 2 | M | Open |
+| TD-022 | API ยังไม่มี prefix `/api/v1`, error ยังไม่เป็น RFC 9457, ไม่มี `/healthz` | §9 | 2 | M | Open |
+| TD-023 | ไม่มี Host/Origin guard และ session token ฝั่งหน้าเว็บ (shutdown มี token แล้ว) | §8 S2-S3a | 3 | S | Open |
+| TD-024 | log ยังไม่เป็น RotatingFileHandler + structured | §11 | 1 | S | Open |
+| TD-025 | ใช้ PyInstaller `--onefile` (มาตรฐานแนะนำ `--onedir` เสถียร/เปิดเร็วกว่า แต่ปุ่มอัปเดตต้องแทนทั้งโฟลเดอร์) | §16.2 | 1 | M | ยอมรับไว้ |
+
 ## ปิดแล้ว
 
 | ID | รายการ | ปิดใน |
