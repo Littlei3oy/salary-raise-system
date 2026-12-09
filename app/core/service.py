@@ -87,8 +87,50 @@ def recompute_remaining(fiscal_year, rows, decimal_places=2, method="rank"):
     return results, summary
 
 
+def validate_results(fiscal_year, rows):
+    """ตรวจตัวเลขที่หน้าเว็บส่งมาก่อนบันทึก คืนรายการปัญหา (ว่าง = ผ่าน)
+
+    ไม่คำนวณ % ซ้ำทั้งตาราง เพราะผู้ใช้ปรับเงินเองรายคนได้ — ตรวจเฉพาะสิ่งที่ต้องจริงเสมอ:
+    คนอยู่ในปีนั้น, ไม่ซ้ำ, เงินเดือนก่อนเลื่อน/ยอดสะสมตรงกับที่ระบบมีตอนนี้, ก่อน + เพิ่ม = หลัง"""
+    def money(v):
+        return f"{float(v or 0):,.2f}"
+
+    active = {e["emp_id"]: e["full_name"] for e in db.list_employees_for_fiscal_year(fiscal_year, active_only=True)}
+    problems, seen = [], set()
+    for r in rows:
+        eid = r["emp_id"]
+        name = active.get(eid) or r.get("full_name") or f"#{eid}"
+        if eid not in active:
+            problems.append(f"{name}: ไม่อยู่ในรายชื่อปี {fiscal_year}")
+            continue
+        if eid in seen:
+            problems.append(f"{name}: ซ้ำในผลที่ส่งมา")
+            continue
+        seen.add(eid)
+        before, inc, after = (float(r.get(k) or 0) for k in ("salary_before", "amount_increase", "salary_after"))
+        expected_before = float(db.get_salary_before(eid, fiscal_year) or 0)
+        if abs(before - expected_before) > 0.005:
+            problems.append(f"{name}: เงินเดือนก่อนเลื่อน {money(before)} ไม่ตรงกับระบบ ({money(expected_before)})"
+                            " — ข้อมูลอาจเปลี่ยนหลังกดคำนวณ กรุณาคำนวณใหม่")
+        if inc < 0:
+            problems.append(f"{name}: จำนวนเงินที่เพิ่มติดลบ ({money(inc)})")
+        if abs(before + inc - after) > 0.01:
+            problems.append(f"{name}: เงินเดือนหลังเลื่อน {money(after)} ≠ ก่อนเลื่อน + เพิ่ม ({money(before + inc)})")
+        paid = float(r.get("carry_paid") or 0)
+        balance = db.get_carry_balance(eid, fiscal_year)
+        if paid < 0 or paid - balance > 0.01:
+            problems.append(f"{name}: จ่ายยอดสะสม {money(paid)} เกินยอดที่มี ({money(balance)})")
+    return problems
+
+
 def save_results(fiscal_year, rows):
-    """บันทึกผลลัพธ์ + log เกณฑ์ที่ใช้จริงรอบนี้ (append-only) คืนจำนวนแถวที่บันทึก"""
+    """ตรวจ -> บันทึกผลลัพธ์ + log เกณฑ์ที่ใช้จริงรอบนี้ (append-only)
+    raise ValueError ถ้าตัวเลขไม่ผ่าน (ไม่บันทึกอะไรเลย)
+    คืน (จำนวนแถวที่บันทึก, ปีหลังจากนี้ที่ผลบันทึกไว้ใช้ข้อมูลชุดเก่าแล้ว)"""
+    problems = validate_results(fiscal_year, rows)
+    if problems:
+        head = problems[:10] + ([f"…และอีก {len(problems) - 10} รายการ"] if len(problems) > 10 else [])
+        raise ValueError("ยังบันทึกไม่ได้ ตัวเลขไม่ผ่านการตรวจ:\n" + "\n".join(head))
     for r in rows:
         db.save_salary_adjustment(
             r["emp_id"], fiscal_year, r["salary_before"], 1 if r["eligible"] else 0,
@@ -97,6 +139,11 @@ def save_results(fiscal_year, rows):
             carry_added=r.get("carry_added", 0) or 0, carry_paid=r.get("carry_paid", 0) or 0,
             capped_shortfall=r.get("capped_shortfall", 0) or 0,
             amount_before_cap=r.get("amount_before_cap"), percent_before_cap=r.get("percent_before_cap"),
+            carry_in=db.get_carry_balance(r["emp_id"], fiscal_year),
         )
     db.log_calculation_save(fiscal_year, db.get_effective_settings(fiscal_year))
-    return len(rows)
+    stale_later = [
+        {"fiscal_year": y["fiscal_year"], "count": y["count"]}
+        for y in db.find_stale_saved_results() if y["fiscal_year"] > fiscal_year
+    ]
+    return len(rows), stale_later

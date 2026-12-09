@@ -169,6 +169,8 @@ _MIGRATIONS = {
         "capped_shortfall": "REAL",
         "amount_before_cap": "REAL",
         "percent_before_cap": "REAL",
+        # ยอดสะสมยกเข้าที่ใช้ตอนบันทึก — ไว้ตรวจว่าผลปีนี้ค้างข้อมูลเก่าไหม เมื่อปีก่อนถูกแก้ทีหลัง (TD-001)
+        "carry_in": "REAL",
     },
     "employee": {
         # กลุ่มงานตามข้อ 7 ของระเบียบสำนักนายกฯ 2547 (บริการ/เทคนิคทั่วไป/เทคนิคพิเศษ/บริหารทั่วไป/
@@ -942,14 +944,15 @@ def get_salary_before(emp_id, fiscal_year, ignore_opening=False):
 def save_salary_adjustment(emp_id, fiscal_year, salary_before, eligible,
                             final_score, percent_increase, amount_increase,
                             salary_after, remark="", carry_added=0, carry_paid=0,
-                            capped_shortfall=0, amount_before_cap=None, percent_before_cap=None):
+                            capped_shortfall=0, amount_before_cap=None, percent_before_cap=None,
+                            carry_in=None):
     shortfall = float(capped_shortfall or 0)
     conn = get_conn()
     conn.execute(
         """INSERT INTO salary_adjustment(emp_id, fiscal_year, salary_before, eligible,
            final_score, percent_increase, amount_increase, salary_after, remark,
-           carry_added, carry_paid, capped_shortfall, amount_before_cap, percent_before_cap)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           carry_added, carry_paid, capped_shortfall, amount_before_cap, percent_before_cap, carry_in)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(emp_id, fiscal_year)
            DO UPDATE SET salary_before=excluded.salary_before,
                          eligible=excluded.eligible,
@@ -962,11 +965,13 @@ def save_salary_adjustment(emp_id, fiscal_year, salary_before, eligible,
                          carry_paid=excluded.carry_paid,
                          capped_shortfall=excluded.capped_shortfall,
                          amount_before_cap=excluded.amount_before_cap,
-                         percent_before_cap=excluded.percent_before_cap""",
+                         percent_before_cap=excluded.percent_before_cap,
+                         carry_in=excluded.carry_in""",
         (emp_id, fiscal_year, salary_before, eligible, final_score,
          percent_increase, amount_increase, salary_after, remark,
          float(carry_added or 0), float(carry_paid or 0), shortfall,
-         amount_before_cap if shortfall > 0 else None, percent_before_cap if shortfall > 0 else None),
+         amount_before_cap if shortfall > 0 else None, percent_before_cap if shortfall > 0 else None,
+         None if carry_in is None else float(carry_in)),
     )
     conn.commit()
     conn.close()
@@ -1065,3 +1070,35 @@ def has_carry_history(emp_id, before_fiscal_year):
     ).fetchone()
     conn.close()
     return row is not None
+
+
+def find_stale_saved_results(fiscal_year=None):
+    """ผลที่บันทึกไว้ที่เงินเดือนก่อนเลื่อน/ยอดสะสมยกเข้า ไม่ตรงกับที่ระบบจะใช้ตอนนี้แล้ว
+    (เกิดเมื่อแก้/บันทึกผลปีก่อนหน้าซ้ำ หรือเปลี่ยนเงินเดือน/ยอดยกมาจากไฟล์ทีหลัง) — ไม่แก้ให้เอง แค่รายงาน
+    คืน [{fiscal_year, count, people: [{emp_id, full_name, saved_salary_before, current_salary_before,
+    saved_carry_in, current_carry_in}]}] เรียงตามปี · fiscal_year=None = ทุกปี"""
+    conn = get_conn()
+    sql = """SELECT sa.emp_id, sa.fiscal_year, sa.salary_before, sa.carry_in, e.full_name
+             FROM salary_adjustment sa JOIN employee e ON e.emp_id = sa.emp_id"""
+    args = ()
+    if fiscal_year is not None:
+        sql += " WHERE sa.fiscal_year=?"
+        args = (fiscal_year,)
+    rows = conn.execute(sql + " ORDER BY sa.fiscal_year, e.position_no, e.full_name", args).fetchall()
+    conn.close()
+    by_year = {}
+    for r in rows:
+        cur_salary = float(get_salary_before(r["emp_id"], r["fiscal_year"]) or 0)
+        salary_diff = abs(cur_salary - float(r["salary_before"] or 0)) > 0.005
+        cur_carry = None
+        carry_diff = False
+        if r["carry_in"] is not None:  # ผลที่บันทึกก่อนมีคอลัมน์นี้ ตรวจได้แค่เงินเดือน
+            cur_carry = get_carry_balance(r["emp_id"], r["fiscal_year"])
+            carry_diff = abs(cur_carry - float(r["carry_in"])) > 0.005
+        if salary_diff or carry_diff:
+            by_year.setdefault(r["fiscal_year"], []).append({
+                "emp_id": r["emp_id"], "full_name": r["full_name"],
+                "saved_salary_before": r["salary_before"], "current_salary_before": cur_salary,
+                "saved_carry_in": r["carry_in"], "current_carry_in": cur_carry,
+            })
+    return [{"fiscal_year": fy, "count": len(p), "people": p} for fy, p in sorted(by_year.items())]

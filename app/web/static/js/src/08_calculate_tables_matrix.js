@@ -756,6 +756,29 @@
     }
   }
 
+  // ผลที่บันทึกไว้ของปีนี้ใช้เงินเดือน/ยอดสะสมชุดเก่า (เพราะแก้ผลปีก่อนหน้าทีหลัง) -> เตือนให้คำนวณใหม่
+  async function refreshStaleNotice() {
+    const box = document.getElementById("calcStaleNotice");
+    const fy = getActiveFiscalYear(false);
+    if (!box) return;
+    if (!fy) { box.classList.add("hidden"); return; }
+    const { years } = await api(`/api/results/stale?fiscal_year=${fy}`);
+    const y = years[0];
+    if (!y) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+    const shown = y.people.slice(0, 5).map((p) => {
+      const parts = [];
+      if (Math.abs((p.saved_salary_before || 0) - (p.current_salary_before || 0)) > 0.005)
+        parts.push(`เงินเดือนก่อนเลื่อน ${fmtMoney(p.saved_salary_before)} → ${fmtMoney(p.current_salary_before)}`);
+      if (p.saved_carry_in != null && p.current_carry_in != null && Math.abs(p.saved_carry_in - p.current_carry_in) > 0.005)
+        parts.push(`ยอดสะสมยกมา ${fmtMoney(p.saved_carry_in)} → ${fmtMoney(p.current_carry_in)}`);
+      return `<li>${escapeHtml(p.full_name)}: ${parts.join(" · ")}</li>`;
+    }).join("");
+    const more = y.count > 5 ? `<li>…และอีก ${y.count - 5} คน</li>` : "";
+    box.innerHTML = `<b>ผลที่บันทึกไว้ของปี ${fy} ใช้ข้อมูลชุดเก่า (${y.count} คน)</b> — ผลปีก่อนหน้าถูกแก้หลังบันทึกปีนี้ `
+      + `กด "คำนวณ" ใหม่แล้วบันทึก/ส่งออกอีกครั้ง ระบบไม่เปลี่ยนตัวเลขที่บันทึกไว้ให้เอง<ul>${shown}${more}</ul>`;
+    box.classList.remove("hidden");
+  }
+
   let civilColumnMeta = null;   // {columns, field_options} จาก backend (โหลดครั้งเดียว)
   let civilColumnMapDraft = null; // ค่าที่กำลังแก้ในหน้าต่างเลือกคอลัมน์ (ยังไม่บันทึก)
 
@@ -818,8 +841,14 @@
     }
     // v1.39.0: บันทึกผลพร้อมส่งออกในปุ่มเดียว — เดิมปุ่ม "บันทึกผลลัพธ์" หายไปจากหน้าเว็บ ทำให้ไม่มีการล็อก
     // เกณฑ์และเงินเดือนหลังเลื่อนไม่ถูกเก็บเป็นฐานของปีถัดไป
-    await api("/api/save-results", "POST", { fiscal_year: fy, rows: calcResults });
+    const saved = await api("/api/save-results", "POST", { fiscal_year: fy, rows: calcResults });
     lastSavedSignature = calcResultsSignature();
+    refreshStaleNotice().catch(() => {});
+    if (saved.stale_later_years && saved.stale_later_years.length) {
+      // ไม่แก้ผลปีหลังให้เอง (ตัวเลขที่บันทึกแล้วห้ามเปลี่ยนเงียบ ๆ) — บอกให้ไปคำนวณปีนั้นใหม่
+      const yrs = saved.stale_later_years.map((y) => `ปี ${y.fiscal_year} (${y.count} คน)`).join(", ");
+      toast(`บันทึกแล้ว แต่ผลที่บันทึกไว้ของ ${yrs} ยังใช้เงินเดือน/ยอดสะสมชุดเก่า — เปลี่ยนไปปีนั้นแล้วกดคำนวณใหม่และบันทึก`, true);
+    }
     const order_no = document.getElementById("calcOrderNo").value.trim();
     const order_date = document.getElementById("calcOrderDate").value.trim();
     const org_name = document.getElementById("calcOrgName").value.trim();

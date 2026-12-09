@@ -1244,3 +1244,10 @@ main:has(#tab-calc.active) { padding-bottom: 16px; }
 .setup-error { color: #b91c1c; font-weight: 600; }
 .storage-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 #storagePath, #setupLegacyPath { word-break: break-all; }
+
+/* ผลที่บันทึกไว้ใช้เงินเดือน/ยอดสะสมชุดเก่า (แก้ปีก่อนหน้าทีหลัง) */
+.stale-notice { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; background: #fffbeb;
+  border: 1px solid #fde68a; color: #92400e; line-height: 1.6; }
+.stale-notice.hidden { display: none; }
+.stale-notice ul { margin: 4px 0 0 18px; padding: 0; }
+.toast { white-space: pre-line; }

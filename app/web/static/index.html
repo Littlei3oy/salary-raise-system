@@ -12,7 +12,7 @@
 <header class="topbar">
   <div class="topbar-title-row">
     <h1>ระบบคำนวณเลื่อนค่าตอบแทนพนักงานราชการ</h1>
-    <span id="versionBadge" class="version-badge">v1.49.3</span>
+    <span id="versionBadge" class="version-badge">v1.50.0</span>
     <button type="button" id="updateBtn" class="btn btn-sm update-btn hidden" title="อัปเดตโปรแกรมจาก GitHub">ตรวจอัปเดต</button>
   </div>
   <p class="topbar-sub">ปิดแท็บนี้เพื่อปิดโปรแกรม — ข้อมูลถูกบันทึกไว้ในเครื่องนี้เท่านั้น</p>
@@ -340,6 +340,7 @@
           </select>
           <button class="btn primary" id="calcRunBtn">คำนวณ</button>
         </div>
+        <div id="calcStaleNotice" class="stale-notice hidden" role="alert"></div>
 
         <details id="calcAdvanced" class="calc-advanced">
         <summary><span class="calc-advanced-title">ตัวเลือกขั้นสูง</span>

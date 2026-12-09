@@ -35,5 +35,6 @@
     const input = document.getElementById("calcFiscalYear");
     if (input) input.value = activeFiscalYear ? String(activeFiscalYear) : "";
     prefillCarryOptions();  // [v1.42.0] ตัวเลือกยอดสะสมของปีนี้
+    refreshStaleNotice().catch(() => {});
   }
 

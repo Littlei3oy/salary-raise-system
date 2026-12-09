@@ -215,8 +215,17 @@ async def fill_remaining(body: RecomputeRequest):
 
 @router.post("/save-results")
 async def save_results(body: SaveRequest):
-    saved = service.save_results(body.fiscal_year, [r.model_dump() for r in body.rows])
-    return {"ok": True, "saved": saved}
+    try:
+        saved, stale_later = service.save_results(body.fiscal_year, [r.model_dump() for r in body.rows])
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True, "saved": saved, "stale_later_years": stale_later}
+
+
+@router.get("/results/stale")
+async def stale_results(fiscal_year: Optional[int] = None):
+    """ผลที่บันทึกไว้ที่ใช้เงินเดือน/ยอดสะสมชุดเก่า (หลังแก้ผลปีก่อนหน้า) — ต้องคำนวณปีนั้นใหม่แล้วบันทึก"""
+    return {"years": db.find_stale_saved_results(fiscal_year)}
 
 
 @router.post("/export")
