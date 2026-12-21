@@ -498,6 +498,12 @@
     if (summary && summary.floor_ratio_used != null) {
       parts.push(`Floor ${summary.floor_ratio_used}%`);
     }
+    // ส่วนเกินเพดานกลุ่มงานเปลี่ยนเงินของทุกคน — ต้องเห็นในชื่อแบบ ไม่งั้นสองแบบที่ต่างกันแค่ตรงนี้ดูเหมือนกัน
+    if (summary) {
+      const mode = summary.overflow_carry ? "เก็บสะสม" : summary.capped_record ? "แบ่งให้คนอื่น + สถิติ" : "แบ่งให้คนอื่น";
+      const nCapped = results.filter((r) => r.capped_by_job_group_ceiling).length;
+      parts.push(`เกินเพดาน: ${mode}${nCapped ? "" : " (ไม่มีใครชน)"}`);
+    }
     return ` · ${parts.join(" · ")}`;
   }
 
