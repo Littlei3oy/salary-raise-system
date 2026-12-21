@@ -53,6 +53,14 @@ def _latest_release():
             "sha256": ((asset or {}).get("digest") or "").removeprefix("sha256:").lower() or None}
 
 
+def _change_lines(notes):
+    """รายการเปลี่ยนแปลงจาก release notes — ส่วนก่อนเส้น --- เป็นวิธีดาวน์โหลด ไม่ใช่สิ่งที่เปลี่ยน"""
+    parts = re.split(r"^-{3,}\s*$", notes or "", maxsplit=1, flags=re.M)
+    body = parts[-1]
+    lines = [l.strip("-• ").strip() for l in body.splitlines() if l.strip() and not l.startswith("#")]
+    return lines[:10]
+
+
 def cleanup_old_exe():
     """เรียกตอนเปิดโปรแกรม: ลบ .exe ตัวเก่าที่เหลือจากการอัปเดตรอบก่อน (ลบไม่ได้ก็ไม่เป็นไร)"""
     if _frozen():
@@ -68,7 +76,7 @@ def _check_exe():
     newer = bool(rel["url"]) and _parse_version(rel["version"]) > _parse_version(APP_VERSION)
     return {"available": True, "mode": "exe", "update_available": newer,
             "current_version": APP_VERSION, "latest_version": rel["version"],
-            "changes": [l.strip("-• ").strip() for l in rel["notes"].splitlines() if l.strip()][:10],
+            "changes": _change_lines(rel["notes"]),
             "local_changes": []}
 
 

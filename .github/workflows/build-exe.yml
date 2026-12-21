@@ -88,7 +88,8 @@ jobs:
           $start = ($lines | Select-String -Pattern '^## ' | Select-Object -First 1).LineNumber
           $next = ($lines | Select-String -Pattern '^## ' | Select-Object -Skip 1 -First 1).LineNumber
           $body = $lines[$start..($next - 2)] -join "`n"
-          "ติดตั้งครั้งแรก: ดาวน์โหลด **salary-raise-system-setup.exe** แล้วดับเบิลคลิก`n`n> ถ้าขึ้นหน้าจอสีน้ำเงิน **Windows protected your PC** (โปรแกรมไม่ได้ซื้อใบรับรองลงชื่อ จึงขึ้นตอนติดตั้งครั้งแรก): กด **More info** แล้วกด **Run anyway** — อัปเดตครั้งต่อไปทำในโปรแกรม ไม่ขึ้นอีก`n`n$body" | Out-File release-notes.md -Encoding utf8
+          $guide = Get-Content installer\release-guide.md -Raw -Encoding utf8
+          "$guide`n---`n`n$body" | Out-File release-notes.md -Encoding utf8
 
       # ปุ่มอัปเดตใน .exe อ่าน Releases ล่าสุดของ repo นี้ (public)
       - name: Release

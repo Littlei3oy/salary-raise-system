@@ -51,6 +51,8 @@ assert not c["update_available"], c
 assert updater.apply() == {"updated": False, "version": APP_VERSION}
 assert exe.read_bytes() == b"OLD-EXE"
 print("[OK] ไม่มีเวอร์ชันใหม่ -> ไม่แตะไฟล์")
+assert updater._change_lines("**เลือกโหลดไฟล์**\n| a | b |\n\n---\n\n## v9\n- แก้ A\n- เพิ่ม B") == ["แก้ A", "เพิ่ม B"]
+print("[OK] รายการเปลี่ยนแปลงข้ามส่วนวิธีดาวน์โหลด (ก่อนเส้น ---)")
 
 # 2) โหลดมาไม่ครบ -> ตัวเดิมอยู่ครบ ไม่มีไฟล์ค้าง
 release("v99.0.0", size=123)
