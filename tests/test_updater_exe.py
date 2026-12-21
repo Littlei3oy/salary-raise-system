@@ -31,10 +31,15 @@ sys.frozen = True
 sys.executable = str(exe)
 
 
-def release(tag, size=7000, url=URL):
-    updater._http_json = lambda u: {"tag_name": tag, "body": "- แก้บั๊ก A\n- เพิ่มปุ่ม B",
-                                    "assets": [{"name": "salary-raise-system.exe", "size": size,
-                                                "browser_download_url": url}]}
+import hashlib
+GOOD_SHA = hashlib.sha256(b"NEW-EXE" * 1000).hexdigest()
+
+
+def release(tag, size=7000, url=URL, digest="sha256:" + GOOD_SHA):
+    asset = {"name": "salary-raise-system.exe", "size": size, "browser_download_url": url}
+    if digest:
+        asset["digest"] = digest
+    updater._http_json = lambda u: {"tag_name": tag, "body": "- แก้บั๊ก A\n- เพิ่มปุ่ม B", "assets": [asset]}
 
 
 assert updater.status()["available"] and updater.status()["mode"] == "exe"
@@ -66,6 +71,16 @@ except updater.UpdateError as e:
     assert "ยังใช้ได้" in str(e)
 assert exe.read_bytes() == b"OLD-EXE"
 print("[OK] โหลดไม่ได้ -> ตัวเดิมใช้ต่อได้")
+
+# 3b) ขนาดครบแต่เนื้อไฟล์ไม่ตรง SHA-256 ที่ GitHub บอก -> ยกเลิก
+release("v99.0.0", digest="sha256:" + "0" * 64)
+try:
+    updater.apply()
+    raise AssertionError("ควร error")
+except updater.UpdateError as e:
+    assert "ไม่ตรง" in str(e), e
+assert exe.read_bytes() == b"OLD-EXE" and not (app_dir / "salary-raise-system.exe.new").exists()
+print("[OK] SHA-256 ไม่ตรง -> ยกเลิก ตัวเดิมใช้ต่อได้")
 
 # 4) มีเวอร์ชันใหม่ -> สลับไฟล์ ข้อมูลไม่ถูกแตะ
 release("v99.0.0")

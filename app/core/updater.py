@@ -8,6 +8,7 @@
 ข้อมูล (โฟลเดอร์ data ข้าง ๆ โปรแกรม) ไม่ถูกแตะทั้งสองแบบ
 หลังอัปเดต restart(): เปิดตัวใหม่ (รอพอร์ตว่าง) แล้วปิดตัวเก่า หน้าเว็บรีโหลดเอง
 """
+import hashlib
 import json
 import os
 import re
@@ -47,7 +48,9 @@ def _latest_release():
     rel = _http_json(f"https://api.github.com/repos/{RELEASE_REPO}/releases/latest")
     asset = next((a for a in rel.get("assets", []) if a.get("name") == EXE_ASSET), None)
     return {"version": rel.get("tag_name"), "notes": rel.get("body") or "",
-            "url": asset and asset.get("browser_download_url"), "size": asset and asset.get("size")}
+            "url": asset and asset.get("browser_download_url"), "size": asset and asset.get("size"),
+            # GitHub คำนวณ SHA-256 ของไฟล์แนบให้เอง ("sha256:<hex>") — release เก่าที่ไม่มี ข้ามการตรวจ
+            "sha256": ((asset or {}).get("digest") or "").removeprefix("sha256:").lower() or None}
 
 
 def cleanup_old_exe():
@@ -86,6 +89,15 @@ def _apply_exe():
     if rel["size"] and new.stat().st_size != rel["size"]:
         new.unlink(missing_ok=True)
         raise UpdateError("ไฟล์ที่โหลดมาไม่ครบ — ลองกดอัปเดตใหม่อีกครั้ง (โปรแกรมเดิมยังใช้ได้ตามปกติ)")
+    if rel["sha256"]:
+        h = hashlib.sha256()
+        with open(new, "rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(chunk)
+        if h.hexdigest() != rel["sha256"]:
+            new.unlink(missing_ok=True)
+            raise UpdateError("ไฟล์ที่โหลดมาไม่ตรงกับที่ GitHub บันทึกไว้ (SHA-256) — ไม่ติดตั้ง "
+                              "ลองกดอัปเดตใหม่อีกครั้ง (โปรแกรมเดิมยังใช้ได้ตามปกติ)")
     try:
         old.unlink(missing_ok=True)
         os.replace(exe, old)          # ตัวที่กำลังรัน -> .old
