@@ -23,3 +23,8 @@
 - ก่อน commit: `python tests/run_all.py` และ `python tools/build_js.py --check` ต้องผ่าน
 - คอมเมนต์อธิบาย "ทำไม" สั้น ๆ — ไม่ต้องเล่าประวัติเวอร์ชันในโค้ด (อยู่ใน CHANGELOG แล้ว)
 - หนี้ทางเทคนิคที่เจอแต่ยังไม่แก้ → จดใน `docs/TECH_DEBT.md`
+
+## การ push
+- เจ้าของ repo อนุญาตให้ commit และ push ขึ้น `main` ได้เลยโดยไม่ต้องถามซ้ำ เมื่อ `python tests/run_all.py` และ `python tools/build_js.py --check` ผ่าน (push ที่เปลี่ยน `app/version.py` = CI ปล่อยเวอร์ชันใหม่ให้ผู้ใช้ — เป็นขั้นตอนปกติของโปรเจกต์นี้)
+- แก้ไฟล์/bump เวอร์ชันให้เสร็จและ commit ก่อน แล้วค่อย push แยกเป็นอีกคำสั่ง — ถ้า push ไม่ผ่าน งานที่ทำไว้ยังอยู่ครบ
+- ห้าม force push และห้ามลบ branch/tag/release
