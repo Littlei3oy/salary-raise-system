@@ -315,6 +315,28 @@ async def export_full_excel():
     )
 
 
+def _capped_flow_text(opts, cfg, fmt):
+    """เงินที่ถูกตัดเพราะเพดานกลุ่มงาน ไปอยู่ที่ไหน — ตอบ "แบ่งให้คนอื่นแล้วทำไมเงินเหลือ" """
+    freed = float(opts.get("capped_freed_total") or 0)
+    if not freed:
+        return "ไม่มีใครถูกตัด"
+    if cfg["overflow_carry"]:
+        return (f"ได้ไม่ครบรวม {fmt(freed, 0)} บาท → เก็บเป็นยอดสะสมของคนนั้น {fmt(opts.get('carry_added_total'), 0)} บาท"
+                " (ไม่ได้แบ่งให้ใคร)")
+    shared = float(opts.get("capped_shared_total") or 0)
+    trim = float(opts.get("capped_person_trim_total") or 0)
+    head = (f"ได้ไม่ครบรวม {fmt(freed + trim, 0)} บาท (เพดานกลุ่มงาน {fmt(freed, 0)} + เพดานต่อคน {fmt(trim, 0)})"
+            if trim else f"ได้ไม่ครบรวม {fmt(freed, 0)} บาท")
+    text = f"{head} → แบ่งให้คนอื่น {fmt(shared, 0)} บาท (ดูหมายเหตุ \"ได้เพิ่ม … จากงบที่ประหยัดได้\")"
+    left = freed + trim - shared
+    if left >= 10:
+        text += f" · แบ่งต่อไม่ได้ {fmt(left, 0)} บาท อยู่ในวงเงินคงเหลือ"
+        other = float(opts.get("remaining") or 0) - left
+        if other >= 1:
+            text += f" (คงเหลืออีก {fmt(other, 0)} บาท มาจากเศษการปัดหลักสิบ/ส่วนที่แจกไม่ลงตัว)"
+    return text
+
+
 def _append_next_year_sheet(path, rows, fiscal_year, calc_options=None):
     """[v1.45.3] ชีต "ตั้งต้นปี <ปีถัดไป>" ท้ายไฟล์ส่งออก — รายชื่อเดิม, ค่าตอบแทน = เงินเดือนหลังเลื่อน,
     ยอดสะสมยกมา = ยอดยกไป, คะแนนว่างให้กรอก (หน้าตาเดียวกับแม่แบบนำเข้า นำเข้าเป็นปีถัดไปได้เลย)"""
@@ -397,13 +419,17 @@ def _write_calc_options_note(ws, rows, fiscal_year, opts):
          + (f"  ({opts['scenario_name']})" if opts.get("scenario_name") else "")),
         (f"เกณฑ์ปี {fiscal_year}", criteria),
         ("วงเงิน", f"{fmt(opts.get('total_budget'), 0)} บาท · ใช้ไป {fmt(opts.get('total_used'), 0)}"
-                   f" · คงเหลือ {fmt(opts.get('remaining'), 0)}"),
+                   f" · คงเหลือ {fmt(opts.get('remaining'), 0)}"
+                   + (f" ({opts['remaining_reason']})" if opts.get("remaining_reason") else "")),
         ("ส่วนเกินเพดานกลุ่มงาน", carry),
         # [v1.46.0] สถิติ: คนที่ได้ไม่ครบเพราะเพดานกลุ่มงาน
         ("ติดเพดานกลุ่มงาน", (lambda capped: f"{len(capped)} คน · ควรได้แต่ไม่ได้รวม "
                               f"{fmt(sum(float(r.get('capped_shortfall') or 0) for r in capped), 0)} บาท"
                               " (บันทึกเป็นสถิติย้อนหลัง)" if capped else "ไม่มี")(
             [r for r in rows if float(r.get("capped_shortfall") or 0) > 0])),
+        ("ส่วนที่ได้ไม่ครบไปไหน", _capped_flow_text(opts, cfg, fmt)),
+        ("ยอดสะสมเก่าที่จ่ายปีนี้", (f"{fmt(opts.get('carry_paid_total'), 0)} บาท (ใช้วงเงินของปีนี้ · ดูรายคนที่คอลัมน์ "
+                                    "\"จ่ายยอดสะสมปีนี้\")") if float(opts.get("carry_paid_total") or 0) else "ไม่มี"),
         ("คนที่ปรับเงินเอง", f"{manual} คน" + (" (ล็อกไว้ ระบบไม่คำนวณทับ)" if manual else "")),
         ("ส่งออกเมื่อ", when + (f" · ระบบ {opts['app_version']}" if opts.get("app_version") else "")),
     ]

@@ -691,7 +691,8 @@
     },
   };
 
-  let overflowRows = null;  // ผลคำนวณล่าสุดของปีที่เลือก (ตารางหลักอาจยังไม่โหลดจนกด "ดูรายละเอียด")
+  let overflowRows = null;
+  let overflowSummary = null;  // ผลคำนวณล่าสุดของปีที่เลือก (ตารางหลักอาจยังไม่โหลดจนกด "ดูรายละเอียด")
 
   /** กล่องอธิบายตัวเลือกที่เลือกอยู่ + (ถ้ามีผลคำนวณ) ผลจริงของปีนี้ */
   function renderOverflowExplain(boxId, mode, rows) {
@@ -707,9 +708,12 @@
       } else {
         const lost = capped.reduce((t, r) => t + Math.max(0, Number(r.amount_before_cap || 0)
           - Math.max(0, Number(r.amount_increase || 0) - Number(r.carry_paid || 0))), 0);
+        const shared = rows.reduce((t, r) => t + Number(r.job_group_topup_amount || 0), 0);
         const where = String(mode) === "1"
           ? `เก็บเป็นยอดสะสมของคนนั้น ${fmtMoney(capped.reduce((t, r) => t + Number(r.carry_added || 0), 0))} บาท`
-          : "กลับเข้าวงเงินแล้วแบ่งให้คนที่ยังไม่ชนเพดาน" + (String(mode) === "2" ? " (บันทึกยอดขาดไว้เป็นสถิติ)" : "");
+          : `แบ่งให้คนที่ยังไม่ชนเพดาน ${fmtMoney(shared)} บาท` + (String(mode) === "2" ? " (บันทึกยอดขาดไว้เป็นสถิติ)" : "")
+            + (overflowSummary && overflowSummary.remaining_reason
+              ? `<br>วงเงินคงเหลือ ${fmtMoney(overflowSummary.remaining)} บาท: ${escapeHtml(overflowSummary.remaining_reason)}` : "");
         const names = capped.slice(0, 5).map((r) => `${escapeHtml(r.full_name)} (ขาด ${fmtMoney(Math.max(0,
           Number(r.amount_before_cap || 0) - Math.max(0, Number(r.amount_increase || 0) - Number(r.carry_paid || 0))))})`).join(", ");
         html += `<div class="oe-effect">ผลปีนี้: <b>ชนเพดาน ${capped.length} คน</b> ได้ไม่ครบรวม <b>${fmtMoney(lost)} บาท</b> → ${where}`
@@ -762,6 +766,7 @@
   async function prefillCarryOptions() {
     const fy = getActiveFiscalYear(false);
     overflowRows = null;
+    overflowSummary = null;
     if (!fy) return;
     try {
       const data = await api(`/api/settings/fiscal-year/${fy}`);
@@ -1815,6 +1820,7 @@
       data.summary.budget_percent = data.summary.settings_used ? data.summary.settings_used.total_budget_percent : "";
       data.summary.calc_request = { ...body };  // [v1.45.6] เก็บตัวเลือกที่ใช้คำนวณแบบนี้ไว้ ใส่ในไฟล์ส่งออก
       overflowRows = data.results;
+      overflowSummary = data.summary;
       syncCarryOptionSelects(data.summary.overflow_carry ? 1 : data.summary.capped_record ? 2 : 0, data.summary.carry_in_base, data.summary.capped_pct_full);
       if (method === "custom" && body.custom_top_pct === null && data.results.length) {
         // ยังไม่เคยพิมพ์ T เอง — เติมช่อง T ให้อัตโนมัติด้วยค่าที่วิธี "สมดุล" จะแนะนำ (ของคนคะแนนสูงสุด)
@@ -1985,7 +1991,11 @@
             return sc ? scenarioDisplayName(sc) : "";
           })(),
           total_budget: calcSummary.total_budget || 0, total_used: calcSummary.total_used || 0,
-          remaining: calcSummary.remaining || 0, app_version: document.getElementById("versionBadge")?.textContent || "",
+          remaining: calcSummary.remaining || 0, remaining_reason: calcSummary.remaining_reason || "",
+          capped_freed_total: calcSummary.capped_freed_total || 0, capped_shared_total: calcSummary.capped_shared_total || 0,
+          capped_person_trim_total: calcSummary.capped_person_trim_total || 0,
+          carry_added_total: calcSummary.carry_added_total || 0, carry_paid_total: calcSummary.carry_paid_total || 0,
+          app_version: document.getElementById("versionBadge")?.textContent || "",
         },
       }),
     });

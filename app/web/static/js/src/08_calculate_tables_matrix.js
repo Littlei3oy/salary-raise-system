@@ -707,6 +707,7 @@
       data.summary.budget_percent = data.summary.settings_used ? data.summary.settings_used.total_budget_percent : "";
       data.summary.calc_request = { ...body };  // [v1.45.6] เก็บตัวเลือกที่ใช้คำนวณแบบนี้ไว้ ใส่ในไฟล์ส่งออก
       overflowRows = data.results;
+      overflowSummary = data.summary;
       syncCarryOptionSelects(data.summary.overflow_carry ? 1 : data.summary.capped_record ? 2 : 0, data.summary.carry_in_base, data.summary.capped_pct_full);
       if (method === "custom" && body.custom_top_pct === null && data.results.length) {
         // ยังไม่เคยพิมพ์ T เอง — เติมช่อง T ให้อัตโนมัติด้วยค่าที่วิธี "สมดุล" จะแนะนำ (ของคนคะแนนสูงสุด)
@@ -877,7 +878,11 @@
             return sc ? scenarioDisplayName(sc) : "";
           })(),
           total_budget: calcSummary.total_budget || 0, total_used: calcSummary.total_used || 0,
-          remaining: calcSummary.remaining || 0, app_version: document.getElementById("versionBadge")?.textContent || "",
+          remaining: calcSummary.remaining || 0, remaining_reason: calcSummary.remaining_reason || "",
+          capped_freed_total: calcSummary.capped_freed_total || 0, capped_shared_total: calcSummary.capped_shared_total || 0,
+          capped_person_trim_total: calcSummary.capped_person_trim_total || 0,
+          carry_added_total: calcSummary.carry_added_total || 0, carry_paid_total: calcSummary.carry_paid_total || 0,
+          app_version: document.getElementById("versionBadge")?.textContent || "",
         },
       }),
     });

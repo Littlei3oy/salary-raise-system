@@ -115,7 +115,8 @@ def _write_data_sheet(ws, rows, example, labels):
         for c in row:
             c.border = BORDER
             c.font = Font(name=FONT, size=12, color="475569", italic=example)
-        row[5].number_format = row[6].number_format = "d/m/yyyy"
+        # แสดงปี พ.ศ. ใน Excel ภาษาไทย (ค่าในเซลล์ยังเป็นวันที่จริง นำเข้ากลับได้เหมือนเดิม)
+        row[5].number_format = row[6].number_format = "[$-th-TH,107]d mmm yyyy"
         row[7].number_format = row[9].number_format = "#,##0"
         row[8].number_format = "0.00"
         if not example:

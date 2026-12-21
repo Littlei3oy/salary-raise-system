@@ -294,6 +294,8 @@ def _distribute_equal_percent(candidates, ranges, budget, cfg, decimal_places, n
         e["percent_increase"] = round(e.get("percent_base", 0.0) + e["percent_topup"], decimal_places)
         e["percent_final"] = _floor_round(e["amount_increase"] / salary * 100, decimal_places)
         e[flag] = True
+        amount_key = flag.replace("received_", "") + "_amount"
+        e[amount_key] = e.get(amount_key, 0) + give
         note = note_fmt.format(give=give)
         e["remark"] = f"{e['remark']} · {note}".strip(" ·") if e.get("remark") else note
 
@@ -310,6 +312,49 @@ def _init_carry(r):
 def _finish_carry(r):
     r["carry_out"] = round(r["carry_in"] - r.get("carry_paid", 0) + r.get("carry_added", 0), 2)
     return r
+
+
+def _add_note(e, note):
+    e["remark"] = f"{e['remark']} · {note}".strip(" ·") if e.get("remark") else note
+
+
+def _explain_rows(rows, cfg):
+    """หมายเหตุให้ตัวเลขทุกตัวมีที่มา (ข้อความเท่านั้น ไม่แตะเงิน)"""
+    ranges = cfg.get("job_group_ranges") or {}
+    for r in rows:
+        if not r.get("eligible"):
+            continue
+        paid = r.get("carry_paid", 0) or 0
+        if paid:
+            _add_note(r, f"เงินที่ได้ {r['amount_increase']:,.0f} = เลื่อนปีนี้ {r['amount_increase'] - paid:,.0f}"
+                         f" + จ่ายยอดสะสมเก่า {paid:,.0f} บาท")
+        if (r.get("carry_in") or r.get("carry_added")) and r.get("carry_out", 0) > 0:
+            _add_note(r, f"ยอดสะสมคงเหลือยกไป {r['carry_out']:,.0f} บาท")
+        group = ranges.get(str(r.get("job_group") or ""))
+        if (group and group.get("max") is not None and not r.get("capped_by_job_group_ceiling")
+                and r.get("amount_increase", 0) > 0 and r["salary_after"] >= float(group["max"]) - 0.005):
+            _add_note(r, f"เงินเดือนถึงเพดานกลุ่มงานแล้ว ({float(group['max']):,.0f}) — ปีหน้าเลื่อนไม่ได้ถ้าเพดานไม่ขยับ")
+
+
+def _remaining_reason(rows, summary, cfg):
+    """ทำไมยังเหลือวงเงิน (ช่วยตอบ "เลือกแบ่งให้คนอื่นแล้วทำไมเงินเหลือ")"""
+    if summary.get("remaining", 0) < 10:
+        return ""
+    ranges = cfg.get("job_group_ranges") or {}
+    open_room = 0
+    for r in rows:
+        if not r.get("eligible") or r.get("manual"):
+            continue
+        room = _person_cap_amount(r["salary_before"], cfg) - r.get("amount_increase", 0)
+        group = ranges.get(str(r.get("job_group") or ""))
+        if group and group.get("max") is not None:
+            room = min(room, float(group["max"]) - r["salary_after"])
+        if room >= 10:
+            open_room += 1
+    if open_room == 0:
+        return (f"ทุกคนที่มีสิทธิ์ได้ถึงเพดานต่อคน {cfg['max_percent']:g}% หรือเพดานกลุ่มงานแล้ว "
+                "จึงแบ่งต่อไม่ได้")
+    return f"ยังมี {open_room} คนที่รับเพิ่มได้ — ใช้ปุ่ม \"แจกส่วนที่เหลือ\" หรือปรับวิธีแบ่ง % ถ้าต้องการใช้วงเงินเพิ่ม"
 
 
 def _person_cap_amount(salary, cfg):
@@ -360,7 +405,8 @@ def _merge_carry_payout(eligible, cfg, decimal_places):
         if total > cap:
             e["amount_increase"] = max(paid, cap)
             trimmed = total - e["amount_increase"]
-            note = "ส่วนการเลื่อนปีนี้ถูกลดเพื่อไม่ให้รวมยอดสะสมแล้วเกินเพดานต่อคน"
+            e["trimmed_by_person_cap"] = trimmed
+            note = f"การเลื่อนปีนี้ถูกลด ให้รวมกับยอดสะสมที่จ่ายแล้วไม่เกินเพดานต่อคน {cfg['max_percent']:g}%"
             if cfg.get("overflow_carry") and trimmed > 0:
                 # โหมดเก็บสะสม: ส่วนที่ถูกลดยังเป็นของคนนั้น เก็บเข้ายอดสะสมต่อ ไม่หายไป
                 e["carry_added"] = e.get("carry_added", 0) + trimmed
@@ -377,8 +423,6 @@ def _merge_carry_payout(eligible, cfg, decimal_places):
             # (เงินที่จ่ายรวมยอดสะสมแล้ว ดูหมายเหตุ/คอลัมน์ยอดสะสม)
             # ส่วนที่ถูกลดเพราะยอดสะสมกินเพดาน 6% ถูกเก็บเข้ายอดสะสม จึงแสดง % ตามผลประเมินของปีนี้เต็ม ๆ
             e["percent_display"] = e["percent_plan"]
-            note = f"รวมยอดสะสมยกมาที่จ่ายปีนี้ {paid:,.0f} บาท"
-            e["remark"] = f"{e['remark']} · {note}".strip(" ·") if e.get("remark") else note
 
 
 def _apply_plan(rows, plan, decimal_places=2):
@@ -661,13 +705,20 @@ def build_calculation(employees_data, fiscal_year_be, settings, decimal_places=2
         e["percent_reference"] = 0.0
 
     _merge_carry_payout(eligible, cfg, decimal_places)
-    _apply_job_group_ceiling(eligible, cfg, decimal_places=decimal_places)
+    capped_freed = _apply_job_group_ceiling(eligible, cfg, decimal_places=decimal_places)
 
     results = eligible + ineligible
     for r in results:
         _finish_carry(r)
+    _explain_rows(results, cfg)
     total_budget = actual_budget
     summary = _summary(results, total_salary_all, total_budget)
+    summary["capped_freed_total"] = capped_freed or 0
+    summary["capped_shared_total"] = sum(r.get("job_group_topup_amount", 0) for r in results)
+    # เงินของคนชนเพดานกลุ่มงานที่ถูกเพดานต่อคนตัดไปก่อน — รวมกับ capped_freed_total = ที่ควรได้แต่ไม่ได้ทั้งหมด
+    summary["capped_person_trim_total"] = sum(r.get("trimmed_by_person_cap", 0) for r in results
+                                              if r.get("capped_by_job_group_ceiling"))
+    summary["remaining_reason"] = _remaining_reason(results, summary, cfg)
     summary["overflow_carry"] = cfg["overflow_carry"]
     summary["capped_record"] = cfg["capped_record"]
     summary["carry_in_base"] = cfg["carry_in_base"]

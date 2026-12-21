@@ -197,7 +197,8 @@
     },
   };
 
-  let overflowRows = null;  // ผลคำนวณล่าสุดของปีที่เลือก (ตารางหลักอาจยังไม่โหลดจนกด "ดูรายละเอียด")
+  let overflowRows = null;
+  let overflowSummary = null;  // ผลคำนวณล่าสุดของปีที่เลือก (ตารางหลักอาจยังไม่โหลดจนกด "ดูรายละเอียด")
 
   /** กล่องอธิบายตัวเลือกที่เลือกอยู่ + (ถ้ามีผลคำนวณ) ผลจริงของปีนี้ */
   function renderOverflowExplain(boxId, mode, rows) {
@@ -213,9 +214,12 @@
       } else {
         const lost = capped.reduce((t, r) => t + Math.max(0, Number(r.amount_before_cap || 0)
           - Math.max(0, Number(r.amount_increase || 0) - Number(r.carry_paid || 0))), 0);
+        const shared = rows.reduce((t, r) => t + Number(r.job_group_topup_amount || 0), 0);
         const where = String(mode) === "1"
           ? `เก็บเป็นยอดสะสมของคนนั้น ${fmtMoney(capped.reduce((t, r) => t + Number(r.carry_added || 0), 0))} บาท`
-          : "กลับเข้าวงเงินแล้วแบ่งให้คนที่ยังไม่ชนเพดาน" + (String(mode) === "2" ? " (บันทึกยอดขาดไว้เป็นสถิติ)" : "");
+          : `แบ่งให้คนที่ยังไม่ชนเพดาน ${fmtMoney(shared)} บาท` + (String(mode) === "2" ? " (บันทึกยอดขาดไว้เป็นสถิติ)" : "")
+            + (overflowSummary && overflowSummary.remaining_reason
+              ? `<br>วงเงินคงเหลือ ${fmtMoney(overflowSummary.remaining)} บาท: ${escapeHtml(overflowSummary.remaining_reason)}` : "");
         const names = capped.slice(0, 5).map((r) => `${escapeHtml(r.full_name)} (ขาด ${fmtMoney(Math.max(0,
           Number(r.amount_before_cap || 0) - Math.max(0, Number(r.amount_increase || 0) - Number(r.carry_paid || 0))))})`).join(", ");
         html += `<div class="oe-effect">ผลปีนี้: <b>ชนเพดาน ${capped.length} คน</b> ได้ไม่ครบรวม <b>${fmtMoney(lost)} บาท</b> → ${where}`
@@ -268,6 +272,7 @@
   async function prefillCarryOptions() {
     const fy = getActiveFiscalYear(false);
     overflowRows = null;
+    overflowSummary = null;
     if (!fy) return;
     try {
       const data = await api(`/api/settings/fiscal-year/${fy}`);
