@@ -1251,3 +1251,10 @@ main:has(#tab-calc.active) { padding-bottom: 16px; }
 .stale-notice.hidden { display: none; }
 .stale-notice ul { margin: 4px 0 0 18px; padding: 0; }
 .toast { white-space: pre-line; }
+
+/* อธิบายตัวเลือก "ส่วนที่เกินเพดานกลุ่มงาน" + ผลจริงของปีนี้ */
+.overflow-explain { margin: 6px 0 12px; padding: 10px 12px; border-radius: 8px; background: #f8fafc;
+  border: 1px solid #e2e8f0; line-height: 1.65; font-size: .92em; }
+.overflow-explain:empty { display: none; }
+.overflow-explain ul { margin: 4px 0 0 18px; padding: 0; }
+.overflow-explain .oe-effect { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; }

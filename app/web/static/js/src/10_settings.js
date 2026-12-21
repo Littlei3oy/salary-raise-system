@@ -84,6 +84,7 @@
     const on = document.getElementById("fySetOverflowCarry")?.value === "1";
     document.getElementById("fySetCarryInBaseWrap")?.classList.toggle("hidden", !on);
     document.getElementById("fySetCappedPctFullWrap")?.classList.toggle("hidden", !on);
+    renderOverflowExplain("fySetOverflowExplain", document.getElementById("fySetOverflowCarry")?.value, null);
   }
 
   function clearFyForm() {

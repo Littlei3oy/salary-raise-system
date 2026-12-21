@@ -706,6 +706,7 @@
       const data = await api("/api/calculate", "POST", body);
       data.summary.budget_percent = data.summary.settings_used ? data.summary.settings_used.total_budget_percent : "";
       data.summary.calc_request = { ...body };  // [v1.45.6] เก็บตัวเลือกที่ใช้คำนวณแบบนี้ไว้ ใส่ในไฟล์ส่งออก
+      overflowRows = data.results;
       syncCarryOptionSelects(data.summary.overflow_carry ? 1 : data.summary.capped_record ? 2 : 0, data.summary.carry_in_base, data.summary.capped_pct_full);
       if (method === "custom" && body.custom_top_pct === null && data.results.length) {
         // ยังไม่เคยพิมพ์ T เอง — เติมช่อง T ให้อัตโนมัติด้วยค่าที่วิธี "สมดุล" จะแนะนำ (ของคนคะแนนสูงสุด)

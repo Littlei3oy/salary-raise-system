@@ -12,7 +12,7 @@
 <header class="topbar">
   <div class="topbar-title-row">
     <h1>ระบบคำนวณเลื่อนค่าตอบแทนพนักงานราชการ</h1>
-    <span id="versionBadge" class="version-badge">v1.51.1</span>
+    <span id="versionBadge" class="version-badge">v1.52.0</span>
     <button type="button" id="updateBtn" class="btn btn-sm update-btn hidden" title="อัปเดตโปรแกรมจาก GitHub">ตรวจอัปเดต</button>
   </div>
   <p class="topbar-sub">ปิดแท็บนี้เพื่อปิดโปรแกรม — ข้อมูลถูกบันทึกไว้ในเครื่องนี้เท่านั้น</p>
@@ -443,6 +443,8 @@
             </select>
           </label>
         </div>
+
+        <div id="calcOverflowExplain" class="overflow-explain"></div>
 
         <div id="calcInsights" class="calc-insights">
           <p class="hint" id="exportScopeHint" style="display:none;">"บันทึกผลลัพธ์"/"ส่งออก Excel" ใช้ข้อมูลจากแบบที่กำลังดูอยู่ตอนนี้เท่านั้น (ดูป้ายด้านบนว่ากำลังดูแบบไหน) ถ้าอยากได้แบบอื่น ให้กด "ดูรายละเอียด" ของแบบนั้นก่อน แล้วค่อยกดบันทึก/ส่งออก</p>
@@ -1093,6 +1095,7 @@
             </select>
           </label>
         </div>
+        <div id="fySetOverflowExplain" class="overflow-explain"></div>
         <p class="hint">ยอดสะสมจะจ่ายให้ก่อนในปีที่เพดานขยับขึ้นจนมีที่ว่าง โดยใช้วงเงินของปีนั้น และรวมกับการเลื่อนแล้วต้องไม่เกินเพดาน % ต่อคน ·
           วงเงินรวมและเพดานกลุ่มงานยังคิดจากเงินเดือนจริงเสมอ · คนที่ไม่มียอดสะสม ได้ผลเหมือนเดิมทุกกรณี ·
           ยอดสะสมเริ่มต้นนำเข้าได้จากคอลัมน์ "ยอดสะสม" ในไฟล์ Excel (ไม่บังคับ)</p>

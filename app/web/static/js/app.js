@@ -672,6 +672,55 @@
     return n === 1 || n === 2 ? String(n) : "0";
   }
 
+  // ตัวเลือก "ส่วนที่เกินเพดานกลุ่มงาน": แต่ละแบบทำอะไร + ดูผลตรงไหน (ใช้ทั้งหน้าคำนวณและหน้าตั้งค่า)
+  const OVERFLOW_EXPLAIN = {
+    "0": {
+      title: "แบ่งให้คนอื่นที่ยังไม่ชนเพดาน",
+      what: "คนชนเพดานได้เลื่อนแค่ถึงเพดาน เงินส่วนที่ได้ไม่ครบกลับเข้าวงเงิน แล้วแบ่งเพิ่มให้คนที่ยังไม่ชนเพดาน",
+      see: "ตารางผล: คนชนเพดานมีหมายเหตุ \"ถูกจำกัดไม่ให้เกินเพดานกลุ่มงาน\" · คนอื่นได้ % เพิ่มจากวงเงินเหลือ · ไม่มีบันทึกย้อนหลังว่าคนชนเพดานควรได้เท่าไร",
+    },
+    "2": {
+      title: "แบ่งให้คนอื่น + บันทึกสถิติ",
+      what: "จ่ายเงินเหมือนแบบแรกทุกบาท ต่างกันแค่บันทึกไว้ด้วยว่าคนชนเพดานควรได้เท่าไร ขาดไปเท่าไร (ไม่ได้จ่ายส่วนที่ขาด)",
+      see: "ตารางผล: ช่อง % สุดท้ายของคนชนเพดานมีบรรทัด \"ควรได้ … · ขาด … ฿\" · กล่องสรุปบอกยอดขาดรวม · ดูย้อนหลังได้ที่หน้าพนักงาน และในไฟล์ส่งออกครบถ้วน",
+    },
+    "1": {
+      title: "เก็บสะสมไว้ให้คนนั้น (ยกยอดข้ามปี)",
+      what: "ส่วนที่ได้ไม่ครบไม่แบ่งให้ใคร เก็บเป็นยอดสะสมของคนนั้น ปีที่เพดานขยับ (มีที่ว่างใต้เพดาน) ระบบจ่ายยอดสะสมก่อน โดยใช้วงเงินของปีนั้น",
+      see: "ตารางผล: คนชนเพดานมีป้ายยอดสะสมเพิ่ม · กล่องสรุปบอกยอดสะสมเพิ่ม/จ่าย/ยกไป · ชีต \"ตั้งต้นปีถัดไป\" มียอดยกไป · ไฟล์ส่งออกครบถ้วนมีบัญชียอดสะสมรายก้อน",
+    },
+  };
+
+  let overflowRows = null;  // ผลคำนวณล่าสุดของปีที่เลือก (ตารางหลักอาจยังไม่โหลดจนกด "ดูรายละเอียด")
+
+  /** กล่องอธิบายตัวเลือกที่เลือกอยู่ + (ถ้ามีผลคำนวณ) ผลจริงของปีนี้ */
+  function renderOverflowExplain(boxId, mode, rows) {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    const ex = OVERFLOW_EXPLAIN[String(mode)] || OVERFLOW_EXPLAIN["0"];
+    let html = `<b>เลือกอยู่: ${escapeHtml(ex.title)}</b><ul><li>${escapeHtml(ex.what)}</li>`
+      + `<li><b>ดูผลที่:</b> ${escapeHtml(ex.see)}</li></ul>`;
+    if (rows && rows.length) {
+      const capped = rows.filter((r) => r.capped_by_job_group_ceiling);
+      if (!capped.length) {
+        html += `<div class="oe-effect">ผลปีนี้: <b>ไม่มีใครชนเพดานกลุ่มงาน</b> — เลือกแบบไหนผลเงินก็เท่ากัน</div>`;
+      } else {
+        const lost = capped.reduce((t, r) => t + Math.max(0, Number(r.amount_before_cap || 0)
+          - Math.max(0, Number(r.amount_increase || 0) - Number(r.carry_paid || 0))), 0);
+        const where = String(mode) === "1"
+          ? `เก็บเป็นยอดสะสมของคนนั้น ${fmtMoney(capped.reduce((t, r) => t + Number(r.carry_added || 0), 0))} บาท`
+          : "กลับเข้าวงเงินแล้วแบ่งให้คนที่ยังไม่ชนเพดาน" + (String(mode) === "2" ? " (บันทึกยอดขาดไว้เป็นสถิติ)" : "");
+        const names = capped.slice(0, 5).map((r) => `${escapeHtml(r.full_name)} (ขาด ${fmtMoney(Math.max(0,
+          Number(r.amount_before_cap || 0) - Math.max(0, Number(r.amount_increase || 0) - Number(r.carry_paid || 0))))})`).join(", ");
+        html += `<div class="oe-effect">ผลปีนี้: <b>ชนเพดาน ${capped.length} คน</b> ได้ไม่ครบรวม <b>${fmtMoney(lost)} บาท</b> → ${where}`
+          + `<br>${names}${capped.length > 5 ? ` และอีก ${capped.length - 5} คน` : ""}</div>`;
+      }
+    } else if (boxId === "calcOverflowExplain") {
+      html += `<div class="oe-effect">กด "คำนวณ" เพื่อดูว่าปีนี้มีใครชนเพดานบ้าง และเงินส่วนนั้นไปไหน</div>`;
+    }
+    box.innerHTML = html;
+  }
+
   function syncCarryOptionSelects(mode, carryInBase, cappedPctFull) {
     const a = document.getElementById("calcOverflowCarry");
     const b = document.getElementById("calcCarryInBase");
@@ -683,6 +732,7 @@
     if (c) c.value = cappedPctFull ? "1" : "0";
     document.getElementById("calcCarryInBaseWrap")?.classList.toggle("hidden", !overflowCarry);
     document.getElementById("calcCappedPctFullWrap")?.classList.toggle("hidden", !overflowCarry);
+    renderOverflowExplain("calcOverflowExplain", a.value, overflowRows);
   }
 
   /** [v1.42.2] ช่อง % สุดท้าย: คนชนเพดานในโหมด "% เต็ม" โชว์ % ก่อนชนเพดาน + บอก % ของเงินจริงไว้ใต้ */
@@ -711,6 +761,7 @@
 
   async function prefillCarryOptions() {
     const fy = getActiveFiscalYear(false);
+    overflowRows = null;
     if (!fy) return;
     try {
       const data = await api(`/api/settings/fiscal-year/${fy}`);
@@ -1757,6 +1808,7 @@
       const data = await api("/api/calculate", "POST", body);
       data.summary.budget_percent = data.summary.settings_used ? data.summary.settings_used.total_budget_percent : "";
       data.summary.calc_request = { ...body };  // [v1.45.6] เก็บตัวเลือกที่ใช้คำนวณแบบนี้ไว้ ใส่ในไฟล์ส่งออก
+      overflowRows = data.results;
       syncCarryOptionSelects(data.summary.overflow_carry ? 1 : data.summary.capped_record ? 2 : 0, data.summary.carry_in_base, data.summary.capped_pct_full);
       if (method === "custom" && body.custom_top_pct === null && data.results.length) {
         // ยังไม่เคยพิมพ์ T เอง — เติมช่อง T ให้อัตโนมัติด้วยค่าที่วิธี "สมดุล" จะแนะนำ (ของคนคะแนนสูงสุด)
@@ -2271,6 +2323,7 @@
     const on = document.getElementById("fySetOverflowCarry")?.value === "1";
     document.getElementById("fySetCarryInBaseWrap")?.classList.toggle("hidden", !on);
     document.getElementById("fySetCappedPctFullWrap")?.classList.toggle("hidden", !on);
+    renderOverflowExplain("fySetOverflowExplain", document.getElementById("fySetOverflowCarry")?.value, null);
   }
 
   function clearFyForm() {
