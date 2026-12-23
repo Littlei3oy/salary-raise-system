@@ -13,6 +13,8 @@ Flow ที่แนะนำให้ web layer ใช้ (2 ขั้นตอ
 มั่นใจว่าจับคู่ถูกแน่ๆ หรือใช้ในสคริปต์ทดสอบ
 """
 import io
+import math
+from collections import Counter
 import re
 from datetime import date, datetime
 
@@ -324,6 +326,23 @@ def normalize_position_numbers(rows):
             renumbered.append((row.get("full_name", ""), original_text, str(candidate)))
 
     return renumbered
+
+
+def find_data_errors(rows):
+    """ปัญหาที่ต้องแก้ในไฟล์ก่อน (นำเข้าต่อแล้วเงินของคนอื่นเพี้ยนไปด้วย) — ว่าง = ผ่าน"""
+    errors = []
+    counts = Counter(r["full_name"] for r in rows)
+    for name, n in counts.items():
+        if n > 1:
+            errors.append(f"ชื่อ \"{name}\" ซ้ำ {n} แถว (ระบบแยกคนด้วยชื่อ — ลบแถวที่เกิน "
+                          "หรือถ้าเป็นคนละคน เติมข้อความท้ายชื่อให้ต่างกัน)")
+    for r in rows:
+        score, salary = r.get("score"), r.get("salary")
+        if score is not None and not 0 <= score <= 100:
+            errors.append(f"{r['full_name']}: คะแนน {score:g} ต้องอยู่ระหว่าง 0-100")
+        if salary is not None and not 0 <= salary < math.inf:
+            errors.append(f"{r['full_name']}: เงินเดือน {salary:,.0f} ไม่ถูกต้อง")
+    return errors
 
 
 def extract_rows(all_rows, header_idx, columns):

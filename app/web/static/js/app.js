@@ -2867,6 +2867,7 @@
           `• รายชื่อ/สมาชิกของปีเดิมจะถูกแทนที่\n` +
           `• คะแนนและผลคำนวณของปีเดิมจะถูกล้าง\n` +
           `• ข้อมูลของปีอื่นยังอยู่\n` +
+          `• ระบบจะสำรองข้อมูลเดิมไว้ให้ก่อน\n` +
           `• การตั้งค่าของปี ${targetFy} จะยังคงอยู่\n\n` +
           `ต้องการดำเนินการต่อหรือไม่?`
         );
@@ -2887,6 +2888,8 @@
         return;
       }
       const hasIssues = data.skipped_rows.length > 0 || data.warnings.length > 0;
+      const backupHtml = data.backup_file
+        ? `<div class="hint">สำรองข้อมูลก่อนแทนที่ไว้ที่ ${escapeHtml(data.backup_file)} (กู้คืนได้ที่แท็บตั้งค่า → ที่เก็บข้อมูล)</div>` : "";
       const skippedHtml = data.skipped_rows.length
         ? `<div class="warn-line">ข้ามไป ${data.skipped_rows.length} คน: ${data.skipped_rows.map((s) => `${escapeHtml(s.full_name)} (${s.reasons.join(", ")})`).join("; ")}</div>`
         : "";
@@ -2920,10 +2923,10 @@
       // (เผื่อย้อนกลับมาดูซ้ำทีหลัง) — ส่วนที่แท็บพนักงาน ใช้ "จุดสี" เป็นตัวบอกแทนการค้างเนื้อหาเต็ม
       // กดจุดสีแล้ว "กางดูรายละเอียดในหน้าเดิมนี้เลย" ไม่ต้องสลับแท็บไปมาให้เสียเวลา/งง
       const detailHtml = hasIssues ? `${summaryText}${skippedHtml}${warnHtml}` : "";
-      resultBox.innerHTML = hasIssues ? `<div class="import-summary">${detailHtml}</div>` : "";
+      resultBox.innerHTML = hasIssues || backupHtml ? `<div class="import-summary">${detailHtml || summaryText}${backupHtml}</div>` : "";
       const hasRealWarning = data.skipped_rows.length > 0 || data.warnings.some((w) => !w.startsWith("ℹ️"));
       const issueNote = hasIssues ? " แต่มีรายการที่ควรตรวจสอบเพิ่มเติม (ดูได้ที่ป้ายด้านล่างนี้)" : "";
-      toast(`นำเข้าสำเร็จ${data.fiscal_year ? ` — ปี ${data.fiscal_year} (พ.ศ.) ถูกตั้งเป็นปีงบประมาณปัจจุบันแล้ว` : ""}${data.replace_mode ? ` — แทนที่ข้อมูลเดิมของปีนี้แล้ว` : ""}: เพิ่ม ${data.employees_created} คน, อัปเดต ${data.employees_updated} คน${issueNote} — ไปหน้าพนักงานให้แล้ว`);
+      toast(`นำเข้าสำเร็จ${data.fiscal_year ? ` — ปี ${data.fiscal_year} (พ.ศ.) ถูกตั้งเป็นปีงบประมาณปัจจุบันแล้ว` : ""}${data.replace_mode ? ` — แทนที่ข้อมูลเดิมของปีนี้แล้ว (สำรองของเดิมไว้ให้)` : ""}: เพิ่ม ${data.employees_created} คน, อัปเดต ${data.employees_updated} คน${issueNote} — ไปหน้าพนักงานให้แล้ว`);
       setImportNoticeBadge(hasIssues, hasRealWarning, detailHtml);
       document.querySelector('.tab-btn[data-tab="tab-emp"]').click();
     } catch (e) {

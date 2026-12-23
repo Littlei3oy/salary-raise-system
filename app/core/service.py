@@ -131,17 +131,18 @@ def save_results(fiscal_year, rows):
     if problems:
         head = problems[:10] + ([f"…และอีก {len(problems) - 10} รายการ"] if len(problems) > 10 else [])
         raise ValueError("ยังบันทึกไม่ได้ ตัวเลขไม่ผ่านการตรวจ:\n" + "\n".join(head))
-    for r in rows:
-        db.save_salary_adjustment(
-            r["emp_id"], fiscal_year, r["salary_before"], 1 if r["eligible"] else 0,
-            r["final_score"], r["percent_increase"], r["amount_increase"],
-            r["salary_after"], r.get("remark", ""),
-            carry_added=r.get("carry_added", 0) or 0, carry_paid=r.get("carry_paid", 0) or 0,
-            capped_shortfall=r.get("capped_shortfall", 0) or 0,
-            amount_before_cap=r.get("amount_before_cap"), percent_before_cap=r.get("percent_before_cap"),
-            carry_in=db.get_carry_balance(r["emp_id"], fiscal_year),
-        )
-    db.log_calculation_save(fiscal_year, db.get_effective_settings(fiscal_year))
+    with db.transaction():
+        for r in rows:
+            db.save_salary_adjustment(
+                r["emp_id"], fiscal_year, r["salary_before"], 1 if r["eligible"] else 0,
+                r["final_score"], r["percent_increase"], r["amount_increase"],
+                r["salary_after"], r.get("remark", ""),
+                carry_added=r.get("carry_added", 0) or 0, carry_paid=r.get("carry_paid", 0) or 0,
+                capped_shortfall=r.get("capped_shortfall", 0) or 0,
+                amount_before_cap=r.get("amount_before_cap"), percent_before_cap=r.get("percent_before_cap"),
+                carry_in=db.get_carry_balance(r["emp_id"], fiscal_year),
+            )
+        db.log_calculation_save(fiscal_year, db.get_effective_settings(fiscal_year))
     stale_later = [
         {"fiscal_year": y["fiscal_year"], "count": y["count"]}
         for y in db.find_stale_saved_results() if y["fiscal_year"] > fiscal_year

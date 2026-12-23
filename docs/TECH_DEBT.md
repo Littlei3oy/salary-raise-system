@@ -23,6 +23,10 @@
 | TD-026 | server ยังไม่ตรวจยอดรวมเทียบวงเงิน / % ตามวิธีที่เลือก (หน้าเว็บกันเกินวงเงินไว้แล้ว) | Data integrity | 2 | M | service.validate_results | Open |
 | TD-027 | ผลรายคนยังไม่เก็บ: ส่วนแบ่งที่ได้รับเพิ่ม, ปรับเงินเอง (manual), % สุดท้าย, เงินก่อนปัด — ไฟล์ส่งออกครบถ้วนเว้นว่าง/คิดใหม่ | Data integrity | 2 | S | salary_adjustment, full_export | Open |
 | TD-028 | ยังนำเข้าไฟล์ส่งออกครบถ้วนกลับไม่ได้ (ตั้งต้นปีหน้า / กู้คืนทั้งหมด) | Feature gap | 2 | M | importer, full_export | Open |
+| TD-029 | โหมดกำหนดเอง: วงเงินที่ประหยัดจากคนชนเพดานกลุ่มงานถูกแบ่งต่อเต็มจำนวน แม้ผลรวมเกินวงเงิน — ควรแบ่งไม่เกินวงเงินที่เหลือ | Data integrity | 3 | S | calc._apply_job_group_ceiling | Open |
+| TD-030 | ตำแหน่งเลขที่ที่มีตัวอักษรถูกแทนด้วยเลขรันโดยไม่เตือน | Data integrity | 2 | S | importer.normalize_position_numbers | Open |
+| TD-031 | `end_date` (วันสิ้นสุดสัญญา) เก็บไว้แต่ไม่ใช้ตัดสินสิทธิ์/ฐานวงเงิน | หลักการ | 3 | S | calc._eligibility | รอตัดสินกติกา |
+| TD-032 | ไม่สำรองฐานข้อมูลก่อนปรับโครงสร้างหลังอัปเดตโปรแกรม | Data integrity | 3 | S | db.init_db | Open |
 | TD-011 | `app.js` (ไฟล์ที่สร้างอัตโนมัติ) อยู่ใน repo ต้องคอยให้ตรงกับ src | Process | 1 | S | tools/build_js.py | ยอมรับไว้ (exe ต้องใช้) — CI ตรวจให้แล้ว |
 
 ### ช่องว่างจากมาตรฐาน local-webapp v2.3.0 (ทยอยทำ — ทำแล้ว: CMD หน้าสถานะ, single-instance + lock, watchdog/should_exit, exit code 0)

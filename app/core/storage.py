@@ -104,6 +104,19 @@ def backup_bytes() -> bytes:
         return out.read_bytes()
 
 
+def backup_before_import(fiscal_year) -> str:
+    """สำรองก่อนนำเข้าแทนที่ปีเดิม ไว้ในโฟลเดอร์ backups ข้างฐานข้อมูล (ไม่ลบไฟล์เก่าให้เอง) คืนที่อยู่ไฟล์"""
+    src = Path(db.DB_PATH)
+    folder = src.parent / "backups"
+    out = folder / f"salary_data.before-import-{fiscal_year}-{datetime.now():%Y%m%d-%H%M%S-%f}.db"
+    try:
+        folder.mkdir(exist_ok=True)
+        _sqlite_copy(src, out)
+    except (OSError, sqlite3.Error) as e:
+        raise StorageError(f"สำรองข้อมูลก่อนแทนที่ไม่สำเร็จ จึงยังไม่นำเข้า (ข้อมูลเดิมยังอยู่ครบ): {e}")
+    return str(out)
+
+
 def backup_filename() -> str:
     return f"salary-data-backup-{datetime.now():%Y%m%d-%H%M}.db"
 

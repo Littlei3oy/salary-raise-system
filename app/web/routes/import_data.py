@@ -5,7 +5,7 @@ from typing import Dict, List, Optional
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from pydantic import BaseModel
 
-from app.core import db, importer
+from app.core import db, importer, storage
 
 router = APIRouter()
 
@@ -69,19 +69,59 @@ async def import_excel(
     except Exception as exc:
         raise HTTPException(400, f"อ่านไฟล์ไม่สำเร็จ: {exc}")
 
-    if not result["rows"] and not result["skipped_rows"]:
+    # ตรวจให้จบก่อนแตะฐานข้อมูล: ไฟล์ที่นำเข้าไม่ได้ ต้องไม่ลบข้อมูลเดิมของปีนั้น
+    message = None
+    if not result["rows"]:
+        message = "ไม่พบข้อมูลที่นำเข้าได้ในไฟล์นี้ — ยังไม่ได้เปลี่ยนข้อมูลใด ๆ"
+        if result["skipped_rows"]:
+            message += ": " + _short_list(
+                [f"{s['full_name']} ({', '.join(s['reasons'])})" for s in result["skipped_rows"]])
+    else:
+        errors = importer.find_data_errors(result["rows"])
+        if errors:
+            message = "แก้ในไฟล์ Excel ก่อน — ยังไม่ได้เปลี่ยนข้อมูลใด ๆ: " + _short_list(errors)
+    if message:
         return {
             "ok": False,
-            "message": "ไม่พบข้อมูลที่นำเข้าได้ในไฟล์นี้",
+            "message": message,
             "warnings": result["warnings"],
             "sheet_used": result["sheet_used"],
         }
+
+    backup_file = None
+    if fiscal_year and db.fiscal_year_has_data(fiscal_year):
+        try:
+            backup_file = storage.backup_before_import(fiscal_year)
+        except storage.StorageError as exc:
+            raise HTTPException(400, str(exc))
+    try:
+        with db.transaction():
+            out = _write_import(result, fiscal_year, source_fiscal_year, fiscal_year_era,
+                                carry_policy, salary_policy)
+    except Exception as exc:
+        raise HTTPException(500, f"นำเข้าไม่สำเร็จ ข้อมูลเดิมยังอยู่ครบ: {exc}")
+    return {**out, "backup_file": backup_file}
+
+
+def _short_list(items, limit=10):
+    more = f" …และอีก {len(items) - limit} รายการ" if len(items) > limit else ""
+    return "; ".join(items[:limit]) + more
+
+
+def _write_import(result, fiscal_year, source_fiscal_year, fiscal_year_era, carry_policy, salary_policy):
+    """เขียนข้อมูลที่ตรวจผ่านแล้วลงฐานข้อมูล (เรียกใน db.transaction() เท่านั้น)"""
 
     # นำเข้าปีเดิม = Replace ทั้งชุดของปีนั้น ไม่ใช่ append/update ปนกับของเก่า
     # ล้างเฉพาะข้อมูลที่ผูกกับปีนั้น และลบ employee ทดสอบ/กำพร้าที่ไม่มีประวัติปีอื่น
     # ไม่แตะ settings ของปี เพื่อรักษา snapshot หลักเกณฑ์ที่ผู้ใช้ตั้งไว้แล้ว
     replace_info = {"memberships_cleared": 0, "employees_deleted": 0}
     was_replace = bool(fiscal_year and db.fiscal_year_has_data(fiscal_year))
+    if fiscal_year:
+        # ไฟล์ไม่มีคอลัมน์เงินเดือน: ใช้ค่าเดิมในระบบ (จำไว้ก่อน เพราะการแทนที่ปีอาจลบพนักงานแล้วสร้างใหม่)
+        for row in result["rows"]:
+            known = db.find_employee_by_name(row["full_name"]) if row["salary"] is None else None
+            if known:
+                row["salary"] = db.get_salary_before(known["emp_id"], fiscal_year)
     if was_replace:
         replace_info = db.replace_fiscal_year_data(
             fiscal_year, incoming_names=[r.get("full_name") for r in result["rows"]]
@@ -187,7 +227,7 @@ async def import_excel(
                 dept_id if dept_id is not None else existing["dept_id"],
                 start_date_iso or existing["start_date"],
                 end_date_iso or existing["end_date"],
-                row["salary"],
+                row["salary"] if row["salary"] is not None else existing["base_salary"],
                 job_group=job_group_id,
             )
             emp_id = existing["emp_id"]
@@ -197,7 +237,7 @@ async def import_excel(
             job_group_id = resolve_job_group(row.get("job_group"), row.get("position_title"))
             emp_id = db.add_employee(
                 row["position_no"], row["full_name"], row["position_title"],
-                dept_id, start_date_iso, end_date_iso, row["salary"],
+                dept_id, start_date_iso, end_date_iso, row["salary"] or 0,
                 job_group=job_group_id,
             )
             created += 1
@@ -210,6 +250,8 @@ async def import_excel(
             # [v1.45.7] คนที่มีผลปีก่อนบันทึกไว้ เงินเดือนก่อนเลื่อนมาจากผลนั้น ไม่ใช่จาก "ค่าตอบแทน" ในไฟล์
             # ถ้าไม่ตรงกัน: ค่าเริ่มต้นใช้ผลปีก่อน + เตือน / เลือก "file" = ตั้งเงินเดือนตั้งต้นของปีนี้ตามไฟล์
             db.set_salary_opening(emp_id, fiscal_year, None)
+            if row.get("salary") is not None:
+                db.set_salary_import(emp_id, fiscal_year, row["salary"])
             if row.get("salary") is not None and db.has_saved_result_before(emp_id, fiscal_year):
                 sys_sal = float(db.get_salary_before(emp_id, fiscal_year) or 0)
                 file_sal = float(row["salary"])

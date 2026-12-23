@@ -9,13 +9,57 @@ app/core/db.py
 """
 import json
 import sqlite3
+import threading
+from contextlib import contextmanager
 
 from .paths import DB_FILENAME, data_dir
 
 DB_PATH = data_dir() / DB_FILENAME
 
 
+_tx = threading.local()
+
+
+class _SharedConn:
+    """connection ของ transaction() ที่ฟังก์ชันย่อยใช้ร่วมกัน — commit/close ให้ transaction() ทำครั้งเดียวตอนจบ"""
+
+    def __init__(self, conn):
+        self._conn = conn
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+    def commit(self):
+        pass
+
+    def close(self):
+        pass
+
+
+@contextmanager
+def transaction():
+    """ทุกคำสั่ง db ในบล็อกนี้สำเร็จทั้งชุดหรือไม่เกิดขึ้นเลย (ห้าม await ข้างใน: ผูกกับ thread)"""
+    if getattr(_tx, "conn", None) is not None:
+        yield
+        return
+    conn = get_conn()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        _tx.conn = _SharedConn(conn)
+        yield
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        _tx.conn = None
+        conn.close()
+
+
 def get_conn():
+    shared = getattr(_tx, "conn", None)
+    if shared is not None:
+        return shared
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.row_factory = sqlite3.Row
@@ -116,6 +160,16 @@ CREATE TABLE IF NOT EXISTS salary_opening (
     FOREIGN KEY (emp_id) REFERENCES employee(emp_id) ON DELETE CASCADE
 );
 
+-- เงินเดือนตามไฟล์นำเข้าของแต่ละปี (จดทุกครั้ง) — ใช้เมื่อไม่มีผลปีก่อน แทน employee.base_salary
+-- ที่มีค่าเดียวต่อคนและถูกไฟล์ปีล่าสุดทับ
+CREATE TABLE IF NOT EXISTS salary_import (
+    emp_id INTEGER NOT NULL,
+    fiscal_year INTEGER NOT NULL,
+    amount REAL NOT NULL,
+    PRIMARY KEY (emp_id, fiscal_year),
+    FOREIGN KEY (emp_id) REFERENCES employee(emp_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS calculation_audit_log (
     log_id INTEGER PRIMARY KEY AUTOINCREMENT,
     fiscal_year INTEGER NOT NULL,
@@ -194,6 +248,15 @@ def _run_migrations(conn):
             if col not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_type}")
     _backfill_department_sort_order(conn)
+
+
+def _backfill_salary_import(conn):
+    """ฐานข้อมูลที่เพิ่งมีตาราง salary_import: ผลปีแรกที่บันทึกไว้ของแต่ละคน บอกเงินเดือนในไฟล์ของปีนั้นอยู่แล้ว"""
+    conn.execute(
+        """INSERT OR IGNORE INTO salary_import(emp_id, fiscal_year, amount)
+           SELECT sa.emp_id, sa.fiscal_year, sa.salary_before FROM salary_adjustment sa
+           WHERE sa.salary_before IS NOT NULL AND sa.fiscal_year =
+                 (SELECT MIN(fiscal_year) FROM salary_adjustment WHERE emp_id = sa.emp_id)""")
 
 
 def _backfill_department_sort_order(conn):
@@ -281,8 +344,12 @@ def init_db():
     from pathlib import Path
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     conn = get_conn()
+    had_salary_import = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='salary_import'").fetchone()
     conn.executescript(SCHEMA)
     _run_migrations(conn)
+    if not had_salary_import:
+        _backfill_salary_import(conn)
     for k, v in DEFAULT_SETTINGS.items():
         conn.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
 
@@ -516,7 +583,8 @@ def clear_fiscal_year_settings(fiscal_year):
 
 
 # ตารางที่ผูกกับปีงบประมาณ (ลบเมื่อลบปี / นำเข้าแทนที่ปี) — เพิ่มตารางรายปีใหม่ ให้เพิ่มที่นี่ที่เดียว
-_YEAR_SCOPED_TABLES = ("evaluation", "salary_adjustment", "carry_opening", "salary_opening", "employee_fiscal_year")
+_YEAR_SCOPED_TABLES = ("evaluation", "salary_adjustment", "carry_opening", "salary_opening",
+                       "salary_import", "employee_fiscal_year")
 
 
 def _clear_year_rows(conn, fiscal_year):
@@ -755,6 +823,7 @@ def delete_employee(emp_id):
     conn = get_conn()
     conn.execute("DELETE FROM carry_opening WHERE emp_id=?", (emp_id,))
     conn.execute("DELETE FROM salary_opening WHERE emp_id=?", (emp_id,))
+    conn.execute("DELETE FROM salary_import WHERE emp_id=?", (emp_id,))
     conn.execute("DELETE FROM employee WHERE emp_id=?", (emp_id,))
     conn.commit()
     conn.close()
@@ -920,7 +989,7 @@ def get_latest_salary_info(emp_id):
 
 def get_salary_before(emp_id, fiscal_year, ignore_opening=False):
     """เงินเดือนก่อนเลื่อนของปีนี้: เงินเดือนตั้งต้นจากไฟล์ของปีนี้ (ถ้าเลือกใช้ตอนนำเข้า) >
-    เงินเดือนหลังเลื่อนของปีก่อนที่บันทึกไว้ > base_salary"""
+    เงินเดือนหลังเลื่อนของปีก่อนที่บันทึกไว้ > เงินเดือนในไฟล์ของปีนี้หรือปีก่อนหน้าที่ใกล้ที่สุด > base_salary"""
     conn = get_conn()
     if not ignore_opening:
         opening = conn.execute("SELECT amount FROM salary_opening WHERE emp_id=? AND fiscal_year=?",
@@ -934,9 +1003,14 @@ def get_salary_before(emp_id, fiscal_year, ignore_opening=False):
            ORDER BY fiscal_year DESC LIMIT 1""",
         (emp_id, fiscal_year),
     ).fetchone()
+    imported = conn.execute(
+        "SELECT amount FROM salary_import WHERE emp_id=? AND fiscal_year<=? ORDER BY fiscal_year DESC LIMIT 1",
+        (emp_id, fiscal_year)).fetchone()
     conn.close()
     if row and row["salary_after"] is not None:
         return row["salary_after"]
+    if imported:
+        return imported["amount"]
     emp = get_employee(emp_id)
     return emp["base_salary"] if emp else 0
 
@@ -1021,6 +1095,17 @@ def set_salary_opening(emp_id, fiscal_year, amount):
     if amount is not None:
         conn.execute("INSERT INTO salary_opening(emp_id, fiscal_year, amount) VALUES (?, ?, ?)",
                      (emp_id, fiscal_year, float(amount)))
+    conn.commit()
+    conn.close()
+
+
+def set_salary_import(emp_id, fiscal_year, amount):
+    """จดเงินเดือนตามไฟล์นำเข้าของปีนั้น"""
+    conn = get_conn()
+    conn.execute(
+        """INSERT INTO salary_import(emp_id, fiscal_year, amount) VALUES (?, ?, ?)
+           ON CONFLICT(emp_id, fiscal_year) DO UPDATE SET amount=excluded.amount""",
+        (emp_id, fiscal_year, float(amount)))
     conn.commit()
     conn.close()
 
